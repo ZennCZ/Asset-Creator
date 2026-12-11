@@ -1,0 +1,27 @@
+# The user's own work never goes to git (the repo is meant to become public)
+work/
+# ...and its pre-migration locations at the root (moved into work/ by _tools/migrate.py)
+/assets/
+/biomes/
+/exports/
+/Decisions.md
+/Open Questions.md
+/90 Journal/
+/20 Animals/
+/pipeline.config.json
+# Generated per user (enabled packs, own notes)
+/ROUTER.md
+# Internal design docs (contain local paths); review before making the repo public
+/docs/superpowers/
+
+.obsidian/workspace*.json
+.obsidian/cache
+__pycache__/
+.pytest_cache/
+.DS_Store
+.claude/settings.local.json
+.venv/
+venv/
+*.tmp
+*.blend1
+graphify-out/

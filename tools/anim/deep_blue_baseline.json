@@ -1,0 +1,11 @@
+{
+  "_comment": "Medians of the 25 Deep Blue animals (world 2), measured 2026-11-24 with the metric definitions of tools/anim/motion.py. Idle / Walk / Run = procedural kit v1.0 at the in-game cadence; Eat / Celebrate / Spawn = anims/<Id>_<Clip>.rbxmx.",
+  "clips": {
+    "Idle": {"w_p95": 26.7, "w_max": 32.2, "jerk_ang_p95": 224},
+    "Walk": {"w_p95": 137.4, "w_max": 175.1, "jerk_ang_p95": 10081},
+    "Run": {"w_p95": 335.4, "w_max": 426.5, "jerk_ang_p95": 111181},
+    "Eat": {"w_p95": 240.1, "w_max": 797.0, "jerk_ang_p95": 517939},
+    "Celebrate": {"w_p95": 415.6, "w_max": 1108.9, "jerk_ang_p95": 979031},
+    "Spawn": {"w_p95": 360.8, "w_max": 940.3, "jerk_ang_p95": 1263948}
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "attachmentFolderPath": "_attachments",
+  "newFileLocation": "current",
+  "alwaysUpdateLinks": true,
+  "useMarkdownLinks": false,
+  "showFrontmatter": true,
+  "userIgnoreFilters": [
+    "tools/",
+    "_tools/",
+    "assets/",
+    "biomes/",
+    "exports/",
+    "third_party/"
+  ]
+}

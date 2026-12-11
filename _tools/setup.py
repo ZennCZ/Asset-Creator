@@ -1,0 +1,295 @@
+"""Check and set up everything the pipeline needs; Claude runs this first in a fresh copy of the vault.
+
+    python3 _tools/setup.py           # check, create pipeline.config.json and assets/ledger.json, print the report
+    python3 _tools/setup.py --smoke   # also build an archetype without renders and run the tests
+
+Each line is OK (done), FIX (Claude runs the shown command after the user agrees), YOU (only the user can do it,
+show it as printed), OPT (optional or needed only later) or FAIL (a check or the smoke test broke: show the output,
+do not guess a fix). This script never installs anything and never reads or prints the Roblox API key.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import platform
+import re
+import shutil
+import subprocess
+import sys
+import sysconfig
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools" / "common"))
+import config as CFG  # noqa: E402
+
+MAC, WIN = platform.system() == "Darwin", platform.system() == "Windows"
+
+
+def line(status: str, label: str, detail: str) -> str:
+    return f"{status:<4} {label}: {detail}"
+
+
+def _run(cmd: list[str], timeout: int = 15) -> tuple[int, str]:
+    """Run a short probe. Returns (code, output); a timeout is code 124 with "timed out" in the output."""
+    try:
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, stdin=subprocess.DEVNULL)
+        return r.returncode, (r.stdout + r.stderr).strip()
+    except subprocess.TimeoutExpired:
+        return 124, f"timed out after {timeout} s"
+    except OSError as err:
+        return 1, str(err)
+
+
+def _install(mac: str, win: str, other: str) -> str:
+    return mac if MAC else win if WIN else other
+
+
+def _config_path() -> Path:
+    return ROOT / "pipeline.config.json"
+
+
+def _config() -> dict:
+    path = _config_path()
+    if not path.exists():
+        example = ROOT / "pipeline.config.example.json"
+        path.write_text(example.read_text(encoding="utf-8") if example.exists() else "{}\n", encoding="utf-8")
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except ValueError as err:
+        raise SystemExit(f"{path} is not valid JSON: {err}")
+    if not isinstance(data, dict):
+        raise SystemExit(f"{path} must contain a JSON object")
+    return data
+
+
+def _save(cfg: dict) -> None:
+    _config_path().write_text(json.dumps(cfg, indent=2) + "\n", encoding="utf-8")
+    CFG.load.cache_clear()
+
+
+def check_python():
+    ok = sys.version_info >= (3, 10)
+    return ("OK" if ok else "YOU", "Python", platform.python_version() if ok else
+            f"{platform.python_version()} is too old: install Python 3.10+ from https://www.python.org/downloads/")
+
+
+def _has_module(name: str) -> bool:
+    try:
+        __import__(name)
+    except ImportError:
+        return False
+    return True
+
+
+def _externally_managed() -> bool:
+    """PEP 668: pip refuses to install into this interpreter without --break-system-packages."""
+    return (Path(sysconfig.get_paths()["stdlib"]) / "EXTERNALLY-MANAGED").exists()
+
+
+def check_packages():
+    # Only Pillow: numpy is used by one script that runs inside Blender, which bundles its own numpy.
+    if _has_module("PIL"):
+        return "OK", "Python packages", "pillow"
+    if _externally_managed():
+        cmd = f"{sys.executable} -m pip install --user --break-system-packages Pillow"
+        note = " (this Python is externally managed, PEP 668)"
+    else:
+        cmd, note = f"{sys.executable} -m pip install --user Pillow", ""
+    return "FIX", "Python packages", f"missing pillow{note} -> {cmd}"
+
+
+def check_uv():
+    if shutil.which("uv"):
+        return "OK", "uv", "found"
+    return "FIX", "uv", "missing -> " + _install("brew install uv", "winget install --id=astral-sh.uv -e",
+                                                  "curl -LsSf https://astral.sh/uv/install.sh | sh")
+
+
+def check_ffmpeg():
+    if shutil.which("ffmpeg"):
+        return "OK", "ffmpeg", "found"
+    if MAC:
+        return "FIX", "ffmpeg", "missing ffmpeg -> brew install ffmpeg"
+    if WIN:
+        return "FIX", "ffmpeg", "missing ffmpeg -> winget install Gyan.FFmpeg"
+    return "YOU", "ffmpeg", "missing ffmpeg -> install it with your package manager, e.g. sudo apt install ffmpeg"
+
+
+def check_zstd():
+    if shutil.which("zstd"):
+        return "OK", "zstd", "found"
+    return "FIX", "zstd", "missing -> " + _install("brew install zstd", "winget install Meta.Zstandard -e",
+                                                   "sudo apt install zstd") + " (needed by the export privacy scan, step 08)"
+
+
+def check_blender():
+    cfg = _config()
+    env = os.environ.get("BLENDER", "").strip()
+    if env:  # config.blender() prefers $BLENDER, so it decides
+        exe = CFG.executable(env)
+        if Path(exe).is_file():
+            return "OK", "Blender", f"{exe} (from $BLENDER)"
+        return "YOU", "Blender", f"$BLENDER points to {exe}, which does not exist: fix or unset it"
+    if cfg.get("blender"):
+        exe = CFG.executable(str(cfg["blender"]))
+        if Path(exe).is_file():
+            return "OK", "Blender", exe  # a valid user setting is never overwritten
+    found = CFG.blender_candidates()
+    if not found:
+        return "YOU", "Blender", "not found -> install Blender 5.2 LTS from https://www.blender.org/download/lts/ and run setup again"
+    version, exe = found[-1]
+    cfg["blender"] = exe
+    _save(cfg)
+    ver = ".".join(map(str, version)) if version != (0,) else "unknown version"
+    note = "" if version[:2] == (5, 2) else " (tested with 5.2.3; other versions may differ)"
+    return "OK", "Blender", f"{ver} at {exe}, saved to pipeline.config.json{note}"
+
+
+def check_codex():
+    note = "optional: automates sheets (step 02); without it you make sheets in ChatGPT by hand"
+    exe = shutil.which("codex")
+    if not exe:
+        return "OPT", "Codex CLI", f"missing; {note}"
+    code, out = _run([exe, "login", "status"])
+    if code == 124:
+        return "OPT", "Codex CLI", f"`codex login status` {out}; {note}"
+    if code != 0:
+        return "OPT", "Codex CLI", f"not logged in (`codex login`); {note}"
+    return "OK", "Codex CLI", "found and logged in"
+
+
+def check_generated_images():
+    folder = CFG.codex_images()
+    if folder.exists():
+        return "OK", "Codex image folder", str(folder)
+    return "OPT", "Codex image folder", f"created by Codex on the first image run ({folder})"
+
+
+def check_rojo():
+    exe = shutil.which("rojo")
+    if not exe:
+        return "OPT", "Rojo", "Rojo 7.7 is needed for step 09 -> https://rojo.space/docs/v7/getting-started/installation/"
+    code, out = _run([exe, "--version"])
+    found = re.search(r"\d+\.\d+\.\d+", out) if code == 0 else None
+    if found and found.group(0).startswith("7.7."):
+        return "OK", "Rojo", out
+    shown = found.group(0) if found else (out or f"exit code {code}")
+    return "OPT", "Rojo", f"found {shown}, tested with 7.7 (needed for step 09) -> https://rojo.space/docs/v7/getting-started/installation/"
+
+
+def check_superpowers():
+    key = "superpowers@superpowers-marketplace"
+    try:
+        plugins = json.loads((Path.home() / ".claude" / "plugins" / "installed_plugins.json").read_text(encoding="utf-8"))
+        installed = isinstance(plugins, dict) and isinstance(plugins.get("plugins"), dict) and key in plugins["plugins"]
+    except (OSError, ValueError):
+        installed = False
+    if installed:
+        return "OK", "superpowers plugin", "installed"
+    return ("YOU", "superpowers plugin", "in Claude Code run `/plugin marketplace add obra/superpowers-marketplace`, "
+            "then `/plugin install superpowers@superpowers-marketplace`, then start a new session")
+
+
+def check_studio_mcp():
+    return ("OPT", "Roblox Studio MCP", "needed for step 09: enable the Studio MCP server (see the Roblox Creator docs, "
+            "search 'Studio MCP') and add it to Claude Code; one writer at a time")
+
+
+def check_blender_mcp():
+    return ("OPT", "Blender MCP", "needed only to inspect scenes interactively: enable the Blender MCP add-on in Blender "
+            "and add its server to Claude Code")
+
+
+def check_api_key():
+    if os.environ.get("ROBLOX_API_KEY", "").strip() or CFG.api_key_file().exists():
+        return "OK", "Roblox Open Cloud key", "present (never shown)"
+    return ("OPT", "Roblox Open Cloud key", f"needed for uploads (step 09): create a key with Assets read+write on "
+            f"create.roblox.com/dashboard/credentials and save it to {CFG.api_key_file()}")
+
+
+def check_creator():
+    c = {k: v for k, v in (_config().get("robloxCreator") or {}).items() if str(v).strip()}
+    if c:
+        return "OK", "Roblox creator", ", ".join(f"{k}={v}" for k, v in c.items())
+    return "OPT", "Roblox creator", 'needed for uploads: set "robloxCreator": {"userId": "<your user id>"} in pipeline.config.json'
+
+
+def check_rubrics():
+    folder = CFG.rubrics()
+    missing = [n for n in ("model.md", "animation.md", "vfx.md") if not (folder / n).is_file()]
+    if not missing:
+        return "OK", "Grading rubrics", "3 files"
+    return "YOU", "Grading rubrics", f"missing {', '.join(missing)} in {folder}: download the vault again"
+
+
+def check_ledger():
+    ledger = ROOT / "assets" / "ledger.json"
+    if not ledger.exists():
+        ledger.parent.mkdir(parents=True, exist_ok=True)
+        ledger.write_text("{}\n", encoding="utf-8")
+    return "OK", "Asset ledger", "assets/ledger.json"
+
+
+CHECKS = (check_python, check_packages, check_uv, check_ffmpeg, check_zstd, check_blender, check_codex, check_generated_images,
+          check_rojo, check_superpowers, check_studio_mcp, check_blender_mcp, check_api_key, check_creator, check_rubrics, check_ledger)
+
+
+def exit_code(results) -> int:
+    return 1 if any(status in ("FIX", "YOU", "FAIL") for status, _, _ in results) else 0
+
+
+def smoke() -> tuple[str, str, str]:
+    """Build the Meganeura archetype without renders in a temp folder, then run the vault's tests."""
+    work = Path(tempfile.mkdtemp(prefix="vap_smoke_"))
+    animal = work / "Meganeura"
+    shutil.copytree(ROOT / "examples" / "archetypes" / "Meganeura", animal)
+    uv = shutil.which("uv") or "uv"
+    steps = [[sys.executable, str(animal / "spec_gen.py")],
+             [sys.executable, str(ROOT / "tools" / "voxel" / "build.py"), str(animal / "spec.json"), "--no-renders"],
+             [uv, "run", "--no-project", "--with", "pytest", "--with", "pillow", "--with", "numpy",
+              "python", "-m", "pytest", str(ROOT / "tools"), str(ROOT / "_tools" / "tests"), "-q", "-p", "no:cacheprovider"]]
+    try:
+        for cmd in steps:
+            code, out = _run_long(cmd)  # no timeout: the Blender build and the tests take minutes
+            if code != 0:
+                tail = "\n".join("    " + ln for ln in out.splitlines()[-5:]) or f"    exit code {code}"
+                return "FAIL", "Smoke test", f"`{' '.join(cmd[:3])}` failed, last output:\n{tail}"
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+    return "OK", "Smoke test", "archetype built, tests passed"
+
+
+def _run_long(cmd: list[str]) -> tuple[int, str]:
+    try:
+        r = subprocess.run(cmd, capture_output=True, text=True, cwd=ROOT, stdin=subprocess.DEVNULL)
+    except OSError as err:
+        return 1, str(err)
+    return r.returncode, (r.stdout + r.stderr).strip()
+
+
+def _safe(check) -> tuple[str, str, str]:
+    try:
+        return check()
+    except Exception as err:  # one broken check must not hide the rest of the report
+        return "FAIL", check.__name__.removeprefix("check_"), f"{type(err).__name__}: {err}"
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description="Set up the Voxel Animal Pipeline vault.")
+    ap.add_argument("--smoke", action="store_true", help="also build an archetype and run the tests")
+    args = ap.parse_args(argv)
+    results = [_safe(check) for check in CHECKS]
+    if args.smoke and exit_code(results) == 0:
+        results.append(smoke())
+    for r in results:
+        print(line(*r))
+    code = exit_code(results)
+    print("ALL OK" if code == 0 else "Not done yet: run the FIX commands (ask the user first) and show the YOU steps.")
+    return code
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,26 @@
+{
+  "_comment": "Deep Blue feel at 1x playback. Sources: measured on 25 reference animals. Change only with a documented reason.",
+  "classes": {"S": 22, "M": 40},
+  "loop": {"Idle": true, "Walk": true, "Run": true, "Eat": true, "Celebrate": false, "Spawn": false},
+  "land": {
+    "Idle": {"length": [6.0, 12.0], "keyGapMax": 0.0345, "fMain": 0.5, "fJointMax": 2.0, "wP95": 30, "wMax": 150, "jerkP95": 5000, "seamJump": 30},
+    "Walk": {"lengthMin": {"S": 1.0, "M": 1.1, "L": 1.2}, "minKeys": 48, "wP95": 160, "wMax": 250, "jerkP95": 80000, "seamJump": 60},
+    "Run": {"lengthMin": {"S": 0.6, "M": 0.7, "L": 0.8}, "minKeys": 48, "wP95": 350, "wMax": 550, "jerkP95": 300000, "seamJump": 120},
+    "Eat": {"length": [1.0, 1.2], "wP95": 220},
+    "Celebrate": {"length": [1.5, 2.0], "wP95": 400},
+    "Spawn": {"length": [1.0, 1.2], "wP95": 300}
+  },
+  "flyer": {
+    "Idle": {"length": [6.0, 12.0], "keyGapMax": 0.0345, "fMain": 0.6, "fJointMax": 2.0, "wP95": 90, "wMax": 150, "jerkP95": 50000, "seamJump": 30},
+    "Walk": {"lengthMin": {"S": 0.83, "M": 1.1, "L": 1.2}, "minKeys": 48, "wP95": 220, "wMax": 320, "jerkP95": 80000, "seamJump": 60},
+    "Run": {"lengthMin": {"S": 0.5, "M": 0.67, "L": 0.8}, "minKeys": 48, "wP95": 380, "wMax": 550, "jerkP95": 300000, "seamJump": 120},
+    "Eat": {"length": [1.0, 1.2], "wP95": 220},
+    "Celebrate": {"length": [1.5, 2.0], "wP95": 400},
+    "Spawn": {"length": [1.0, 1.2], "wP95": 300}
+  },
+  "deepBlueJerkRatioMax": {
+    "land": {"Idle": 25, "Walk": 8, "Run": 3, "Eat": 1.0, "Celebrate": 1.0, "Spawn": 1.0},
+    "flyer": {"Eat": 1.0, "Celebrate": 1.0, "Spawn": 1.0}
+  },
+  "chainLag": [0.08, 0.30]
+}

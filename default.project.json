@@ -1,0 +1,25 @@
+{
+  "name": "VoxelAnimalPipeline",
+  "servePort": 34872,
+  "globIgnorePaths": ["**/.DS_Store", "**/.gitkeep"],
+  "tree": {
+    "$className": "DataModel",
+    "$ignoreUnknownInstances": true,
+    "ReplicatedStorage": {
+      "$ignoreUnknownInstances": true,
+      "VoxelAnimalPipeline": {
+        "$className": "Folder",
+        "BiomeKit": {"$path": "tools/roblox/kit"}
+      }
+    },
+    "ServerStorage": {
+      "$ignoreUnknownInstances": true,
+      "BiomePackTools": {
+        "$className": "Folder",
+        "InstallBiomeAnimals": {"$path": "tools/roblox/InstallBiomeAnimals.luau"},
+        "Bundles": {"$path": "biomes"},
+        "Tests": {"$path": "tools/roblox/tests"}
+      }
+    }
+  }
+}
