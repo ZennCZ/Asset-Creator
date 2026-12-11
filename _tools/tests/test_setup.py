@@ -396,3 +396,45 @@ def test_publish_report_without_profile(tmp_path, monkeypatch):
     monkeypatch.setattr(S, "ROOT", tmp_path)
     monkeypatch.setattr(S, "WORK", tmp_path / "work")
     assert S.publish_report()[0][0] == "YOU"
+
+
+def test_platforms_json_matches_profile_ids():
+    import vault_profile as P
+    table = json.loads((Path(S.__file__).parent / "platforms.json").read_text(encoding="utf-8"))
+    assert set(table) - {"checked"} == set(P.PLATFORMS)
+
+
+def test_publish_flag_exit_code(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(S, "ROOT", tmp_path)
+    monkeypatch.setattr(S, "WORK", tmp_path / "work")
+    assert S.main(["--publish"]) == 1  # no profile: a YOU line
+    assert "YOU" in capsys.readouterr().out
+
+
+def _fresh_config(tmp_path, monkeypatch):
+    monkeypatch.setattr(S, "ROOT", tmp_path)
+    monkeypatch.setattr(S, "WORK", tmp_path / "work")
+    (tmp_path / "pipeline.config.example.json").write_text(
+        json.dumps({"robloxCreator": {"userId": ""}, "blender": ""}), encoding="utf-8")
+    return tmp_path / "work" / "pipeline.config.json"
+
+
+def test_creator_user_written_to_config(tmp_path, monkeypatch):
+    cfg = _fresh_config(tmp_path, monkeypatch)
+    assert S.main(["--creator", "userId=12345"]) == 0
+    data = json.loads(cfg.read_text(encoding="utf-8"))
+    assert data["robloxCreator"] == {"userId": "12345"} and data["blender"] == ""
+
+
+def test_creator_group_replaces_user(tmp_path, monkeypatch):
+    cfg = _fresh_config(tmp_path, monkeypatch)
+    S.main(["--creator", "userId=12345"])
+    assert S.main(["--creator", "groupId=678"]) == 0
+    assert json.loads(cfg.read_text(encoding="utf-8"))["robloxCreator"] == {"groupId": "678"}
+
+
+def test_creator_refuses_bad_values(tmp_path, monkeypatch):
+    cfg = _fresh_config(tmp_path, monkeypatch)
+    assert S.main(["--creator", "userId=abc"]) == 1
+    assert S.main(["--creator", "owner=12"]) == 1
+    assert not cfg.exists() or json.loads(cfg.read_text(encoding="utf-8"))["robloxCreator"] == {"userId": ""}

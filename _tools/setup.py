@@ -3,6 +3,7 @@
     python3 _tools/setup.py           # check, create work/pipeline.config.json and work/assets/ledger.json, print the report
     python3 _tools/setup.py --smoke   # also build an archetype without renders and run the tests
     python3 _tools/setup.py --publish # account checklist for the platforms chosen in work/profile.json
+    python3 _tools/setup.py --creator userId=<number>   # or groupId=<number>: who owns uploaded assets
 
 Each line is OK (done), FIX (Claude runs the shown command after the user agrees), YOU (only the user can do it,
 show it as printed), OPT (optional or needed only later) or FAIL (a check or the smoke test broke: show the output,
@@ -232,7 +233,19 @@ def check_creator():
     c = {k: v for k, v in (_config().get("robloxCreator") or {}).items() if str(v).strip()}
     if c:
         return "OK", "Roblox creator", ", ".join(f"{k}={v}" for k, v in c.items())
-    return "OPT", "Roblox creator", 'needed for uploads: set "robloxCreator": {"userId": "<your user id>"} in pipeline.config.json'
+    return "OPT", "Roblox creator", "needed for uploads: python3 _tools/setup.py --creator userId=<your user id> (or groupId=<group id>)"
+
+
+def set_creator(spec: str) -> tuple[str, str, str]:
+    """Write "robloxCreator": {"userId": n} or {"groupId": n} (exactly one, as config.creator() needs)."""
+    kind, _, value = (part.strip() for part in spec.partition("="))
+    if kind not in ("userId", "groupId") or not value.isdigit():
+        return "FAIL", "Roblox creator", "use --creator userId=<number> or --creator groupId=<number>"
+    cfg = _config()
+    cfg["robloxCreator"] = {kind: value}
+    if not _save(cfg):
+        return "FIX", "Roblox creator", f"not saved: {MIGRATE}"
+    return "OK", "Roblox creator", f"{kind}={value} saved to work/pipeline.config.json"
 
 
 def check_rubrics():
@@ -328,13 +341,18 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Set up the Voxel Animal Pipeline vault.")
     ap.add_argument("--smoke", action="store_true", help="also build an archetype and run the tests")
     ap.add_argument("--publish", action="store_true", help="account checklist for the chosen platforms")
+    ap.add_argument("--creator", metavar="userId=N|groupId=N", help="who owns uploaded assets (saved to the config)")
     args = ap.parse_args(argv)
+    if args.creator:
+        r = set_creator(args.creator)
+        print(line(*r))
+        return 0 if r[0] == "OK" else 1
     if args.publish:
         rows = publish_report()
         for r in rows:
             print(line(*r))
         print("Mark a step done: python3 _tools/vault_profile.py --set publish.accounts.<platform>.<step>=done")
-        return 0
+        return exit_code(rows)
     results = [_safe(check) for check in CHECKS]
     if args.smoke and exit_code(results) == 0:
         results.append(smoke())
