@@ -18,6 +18,52 @@ def test_init_keeps_existing(tmp_path):
     assert P.load(tmp_path)["goal"] == "dragons"
 
 
+STARTERS = ("Decisions.md", "Open Questions.md", "My Lessons.md", "My Symptoms.md",
+            "notes/animals/Start – Animals.md")
+
+
+def test_init_copies_starter_notes(tmp_path):
+    P.main(["--init"], root=tmp_path)
+    for rel in STARTERS:
+        assert (tmp_path / "work" / rel).is_file(), rel
+    assert (tmp_path / "work" / "journal").is_dir()
+    assert not (tmp_path / "work" / "journal" / ".gitkeep").exists()
+
+
+def test_init_never_overwrites_starter_notes(tmp_path):
+    (tmp_path / "work").mkdir()
+    (tmp_path / "work" / "Decisions.md").write_text("mine", encoding="utf-8")
+    P.main(["--init"], root=tmp_path)
+    assert (tmp_path / "work" / "Decisions.md").read_text(encoding="utf-8") == "mine"
+    assert (tmp_path / "work" / "My Lessons.md").is_file()
+
+
+def test_init_with_existing_profile_still_adds_missing_starters(tmp_path):
+    P.main(["--init"], root=tmp_path)
+    (tmp_path / "work" / "Open Questions.md").unlink()
+    P.main(["--init"], root=tmp_path)
+    assert (tmp_path / "work" / "Open Questions.md").is_file()
+
+
+def test_starter_notes_are_valid_notes():
+    import vaultlib as V
+    for rel in STARTERS:
+        text = (P.STARTER_DIR / rel).read_text(encoding="utf-8")
+        meta, _ = V.parse_frontmatter(text)
+        assert all(meta.get(k) for k in ("tags", "stage", "summary", "updated")), rel
+        assert "> [!tldr]" in text, rel
+
+
+def test_defaults_have_no_creator_id():
+    assert "creator" not in P.defaults()["roblox"]
+
+
+def test_empty_platforms_means_not_yet():
+    d = P.defaults()
+    P.set_value(d, "publish.platforms", "")
+    assert d["publish"]["platforms"] == [] and P.check(d) == []
+
+
 def test_plan_sets_agents():
     d = P.defaults()
     P.set_value(d, "plan", "max")

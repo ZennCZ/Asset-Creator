@@ -1,5 +1,5 @@
 # The user's own work never goes to git (the repo is meant to become public)
-work/
+/work/
 # ...and its pre-migration locations at the root (moved into work/ by _tools/migrate.py)
 /assets/
 /biomes/
