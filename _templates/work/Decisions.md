@@ -20,6 +20,6 @@ updated: 2026-12-11
 | 2026-11-24 | Once the gate is clean, small details are not polished in more rounds | rounds cost more than they gain | pipeline authors |
 | 2026-11-24 | Effects are data in `animals.json` `fx`, built by the installer, graded blind with the `vfx` rubric | one place to change them, no particles in meshes | pipeline authors |
 | 2026-12-01 | The vault draws its own sheet template and writes its own prompt skeleton | no downloaded or borrowed material in a public vault | pipeline authors |
-| 2026-12-11 | What you make with the vault is yours to use and sell; the vault itself (notes, tools, prompts, templates) may be shared free but not resold; the rubrics keep their CC BY 4.0 | assets belong to their makers; the vault stays one free product | pipeline authors |
 | 2026-12-01 | Only the three rubrics the tools read (model, animation, vfx) are shipped | the others are not used by any step | pipeline authors |
 | 2026-12-01 | Symptoms and Lessons use one heading per entry | `_tools/find.py` searches titles, tags, summaries, tl;dr and headings, not table rows | pipeline authors |
+| 2026-12-11 | What you make with the vault is yours to use and sell; the vault itself (notes, tools, prompts, templates) may be shared free but not resold; the rubrics keep their CC BY 4.0 | assets belong to their makers; the vault stays one free product | pipeline authors |
