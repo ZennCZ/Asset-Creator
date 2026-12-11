@@ -1,4 +1,4 @@
-"""Machine settings for the pipeline tools: pipeline.config.json at the vault root (environment variables win).
+"""Machine settings for the pipeline tools: pipeline.config.json in work/ (the old root file is still read) (environment variables win).
 
 `python3 _tools/setup.py` creates the file from pipeline.config.example.json. Tools import this module instead of
 hard-coding paths:
@@ -13,12 +13,15 @@ import platform
 import plistlib
 import re
 import shutil
+import sys
 import tempfile
 from functools import lru_cache
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-CONFIG = ROOT / "pipeline.config.json"
+WORK = Path(os.environ.get("VAP_WORK") or ROOT / "work")  # the user's own work; vault updates never touch it
+CONFIG = WORK / "pipeline.config.json"
+LEGACY_CONFIG = ROOT / "pipeline.config.json"  # before part A; read with a warning until migrate.py ran
 FONTS = ("/System/Library/Fonts/Supplemental/Arial Bold.ttf", "/System/Library/Fonts/Helvetica.ttc",
          r"C:\Windows\Fonts\arialbd.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
          "/usr/share/fonts/dejavu-sans-fonts/DejaVuSans-Bold.ttf", "/usr/share/fonts/dejavu-sans-fonts/DejaVuSans.ttf",
@@ -26,14 +29,28 @@ FONTS = ("/System/Library/Fonts/Supplemental/Arial Bold.ttf", "/System/Library/F
          "/usr/share/fonts/liberation-sans/LiberationSans-Bold.ttf", "/usr/share/fonts/liberation-sans/LiberationSans-Regular.ttf")
 
 
+def work(*parts: str) -> Path:
+    """A path inside the user's work folder, e.g. work("assets", "animals", ident)."""
+    return WORK.joinpath(*parts)
+
+
+def config_file() -> Path:
+    if CONFIG.exists() or not LEGACY_CONFIG.exists():
+        return CONFIG
+    print(f"warning: {LEGACY_CONFIG.name} is still at the vault root; run python3 _tools/migrate.py",
+          file=sys.stderr)
+    return LEGACY_CONFIG
+
+
 @lru_cache(maxsize=1)
 def load() -> dict:
-    if not CONFIG.exists():
+    cfg = config_file()
+    if not cfg.exists():
         return {}
     try:
-        data = json.loads(CONFIG.read_text(encoding="utf-8"))
+        data = json.loads(cfg.read_text(encoding="utf-8"))
     except ValueError as e:
-        raise SystemExit(f"{CONFIG} is not valid JSON: {e}")
+        raise SystemExit(f"{cfg} is not valid JSON: {e}")
     return data if isinstance(data, dict) else {}
 
 
@@ -148,4 +165,5 @@ def rubrics() -> Path:
 
 
 def score_log() -> Path:
-    return path(load().get("scoreLog") or "assets/scores.jsonl")
+    value = load().get("scoreLog")
+    return path(value) if value else work("assets", "scores.jsonl")

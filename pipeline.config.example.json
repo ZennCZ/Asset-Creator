@@ -6,5 +6,5 @@
   "robloxCreator": {"userId": ""},
   "scratch": "",
   "rubrics": "third_party/quality-score/rubrics",
-  "scoreLog": "assets/scores.jsonl"
+  "scoreLog": "work/assets/scores.jsonl"
 }

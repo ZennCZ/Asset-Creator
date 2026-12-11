@@ -13,6 +13,7 @@ def fresh(monkeypatch, tmp_path):
     monkeypatch.setattr(C, "CONFIG", tmp_path / "pipeline.config.json")
     monkeypatch.delenv("BLENDER", raising=False)
     monkeypatch.delenv("ROBLOX_API_KEY", raising=False)
+    monkeypatch.setattr(C, "LEGACY_CONFIG", tmp_path / "legacy.config.json")
     C.load.cache_clear()
     yield tmp_path
     C.load.cache_clear()
@@ -118,7 +119,7 @@ def test_null_values_fall_back_to_defaults(fresh):
     assert C.codex_images() == Path.home() / ".codex" / "generated_images"
     assert C.api_key_file() == Path.home() / ".config" / "roblox" / "api_key"
     assert C.rubrics() == C.ROOT / "third_party" / "quality-score" / "rubrics"
-    assert C.score_log() == C.ROOT / "assets" / "scores.jsonl"
+    assert C.score_log() == C.WORK / "assets" / "scores.jsonl"
     assert C.scratch("x").is_dir()
 
 
@@ -150,3 +151,31 @@ def test_font_default_without_size_support(fresh, monkeypatch):
 
     monkeypatch.setattr(ImageFont, "load_default", fake)
     assert C.font(12) == "default" and calls == [12, None]
+
+
+def test_work_helper():
+    assert C.work("assets", "animals", "X") == C.WORK / "assets" / "animals" / "X"
+
+
+def test_work_env(monkeypatch):
+    import importlib
+    monkeypatch.setenv("VAP_WORK", "/tmp/elsewhere")
+    fresh_c = importlib.reload(C)
+    try:
+        assert fresh_c.WORK == Path("/tmp/elsewhere")
+    finally:
+        monkeypatch.delenv("VAP_WORK")
+        importlib.reload(C)
+
+
+def test_legacy_config_is_read_with_warning(fresh, capsys):
+    (fresh / "legacy.config.json").write_text(json.dumps({"blender": "/opt/old"}), encoding="utf-8")
+    C.load.cache_clear()
+    assert C.load()["blender"] == "/opt/old"
+    assert "migrate.py" in capsys.readouterr().err
+
+
+def test_work_config_wins_over_legacy(fresh):
+    (fresh / "legacy.config.json").write_text(json.dumps({"blender": "/opt/old"}), encoding="utf-8")
+    write(fresh, {"blender": "/opt/new"})
+    assert C.load()["blender"] == "/opt/new"
