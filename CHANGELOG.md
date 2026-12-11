@@ -1,8 +1,20 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 – Asset Creator part A (unreleased)
 
 ### Added
+- `work/` holds everything the user makes (config, ledger, assets, biomes, exports, Decisions, journal, notes);
+  `_tools/migrate.py` moves an old layout there (dry run first, never deletes).
+- `work/profile.json` (`_tools/vault_profile.py`) and the first-run interview (`00 Start/Interview.md`).
+- Publishing setup: `00 Start/Publishing setup.md`, `_tools/platforms.json` and `python3 _tools/setup.py --publish`.
+- `00 Start/First asset – step by step.md`: what to say, what Claude does, what to check, per step.
+- `00 Start/Research loop.md`.
+- Packs: notes split into `00 Start/`, `core/` and `packs/animal/` (with `pack.json`); the index and search read only
+  the packs enabled in the profile.
+- New `CLAUDE.md` and `AGENTS.md` (autonomy levels, session rules).
+- Licence: what you make is yours; the vault is free to use and share, not to sell (`LICENSE.md`).
+- Luau check hook (after the fwjelaa vault, with the author's permission).
+- graphify code map for maintainers (not shipped).
 - `tools/anim/showcase.py` (+ `blender_showcase.py`, `tests/test_showcase.py`): a showcase video of one animal
   (clips back to back with crossfades, a 3/4 camera that follows the pose, flat grey background, H.264 under 10 MB
   for Discord).

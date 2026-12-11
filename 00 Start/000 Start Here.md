@@ -10,8 +10,8 @@ updated: 2026-12-11
 > The Asset Creator vault turns an idea into an original game asset; the first pack makes voxel animals: character → concept sheet → voxel model → mutations → six smooth clips → effects → blind grading → exports → Roblox. Open the folder in Claude Code and say "Ahoj": the first run is a short [[Interview]], then [[First asset – step by step]]. Your own work lives in `work/` and vault updates never touch it.
 
 ## What you get
-- **Notes** (this folder, CC BY 4.0, except the free-pack examples and their images, see `LICENSE.md`): one hub per stage with Inputs → Outputs, Commands, Example images, Common mistakes and a Checklist, plus small notes for the details.
-- **Tools** (`tools/`, MIT): the voxel builder, the clip templates and gate, mutations, the review pack and median, exporters, the uploader and the Roblox installer with VoxelAnimalKit v1.1.
+- **Notes** (`00 Start/`, `core/`, `packs/`): one hub per stage with Inputs → Outputs, Commands, Example images, Common mistakes and a Checklist, plus small notes for the details.
+- **Tools** (`tools/`): the voxel builder, the clip templates and gate, mutations, the review pack and median, exporters, the uploader and the Roblox installer with VoxelAnimalKit v1.1.
 - **Memory that grows:** [[Decisions]], [[Lessons]], [[Symptoms]], [[Open Questions]], `work/journal/`. AI agents find their way with `ROUTER.md`, `_tools/find.py` and the rules in [[AGENTS]].
 
 ## Set up (about 5 minutes)
@@ -80,4 +80,4 @@ For the Claude Pro plan, or whenever the usage limit is tight. The plan you name
 
 ## Rules and memory
 - [[AGENTS]] · [[Decisions]] · [[Lessons]] · [[Symptoms]] · [[My Lessons]] · [[My Symptoms]] · [[Open Questions]]
-- Licences: `LICENSE.md` (code MIT, notes and images CC BY 4.0) · thanks: `CREDITS.md` · versions: `CHANGELOG.md`
+- Licence: `LICENSE.md` (what you make is yours; the vault is free to use and share, not to sell; credit @zen / Discord megi9073) · thanks: `CREDITS.md` · versions: `CHANGELOG.md`

@@ -6,7 +6,7 @@ Read this instead of studying voxlib and the archetype sources. Copy the archety
 approved sheet `assets/sheets/<slug>/<Id>.png` and its prompt in `assets/sheets/<slug>/prompts/` (PALETTE = palette,
 PARTS = bones, BONE TREE = parents). Bones, size, rig, neon, glass, fx: `biomes/<Biome>/animals.json`.
 
-The free-pack archetypes (Meganeura, TerrorBird) are under the free pack's licence, not MIT: see `LICENSE.md`.
+The free-pack archetypes (Meganeura, TerrorBird) are under the free pack's licence, not the vault's: see `LICENSE.md`.
 
 ## 1. Start by archetype
 

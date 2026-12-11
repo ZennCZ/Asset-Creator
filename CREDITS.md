@@ -1,12 +1,18 @@
 # Credits
 
+Asset Creator vault by **@zen** (Discord: megi9073). Licence: `LICENSE.md`.
+
 ## Origin
 This vault was made while building the Roblox game Catching Animals: its tools, limits and lessons come from building that game's voxel animals, and its free-pack examples (see `LICENSE.md`) come from that game's free "Free Ultimate Voxel Animal Pack".
 
 ## Shipped third-party material
 - **quality-score rubrics** (`third_party/quality-score/rubrics/model.md`, `animation.md`, `vfx.md`) from the
   **fwjelaa vault** by fwjelaa (FWJ STUDIOS), unchanged, under CC BY 4.0. The creature addendum
-  `tools/review/rubrics/animation-creature-addendum.md` is ours (MIT).
+  `tools/review/rubrics/animation-creature-addendum.md` is ours.
+
+- **fwjelaa vault** by fwjelaa (FWJ STUDIOS): the Luau check hook (`_tools/hooks/fwjelaa/`) and ideas for
+  thumbnails and modelling notes (notes marked "after fwjelaa vault"). Used with the author's permission; the notes
+  under CC BY 4.0.
 
 ## Methods we learned from (not shipped)
 - **fwjelaa-vfx** by fwjelaa (FWJ STUDIOS): the effect rules in `06 VFX` (three tones, bursts, one light per effect,
@@ -19,7 +25,10 @@ This vault was made while building the Roblox game Catching Animals: its tools, 
 
 ## Tools and skills
 - **superpowers** by obra (`obra/superpowers`, MIT): the brainstorming, planning and subagent skills the workflow
-  uses. Install it from its marketplace (commands in `10 Skills and Tools/Start – Skills and Tools.md`).
+  uses. Install it from its marketplace (commands in `core/10 Skills and Tools/Start – Skills and Tools.md`).
 - Blender, Rojo, Roblox Studio and Python with Pillow are installed separately, each under its own licence. ChatGPT (image generation) is used for the concept sheets; Codex CLI is an optional automation of that step.
+- **graphify** (Apache-2.0): builds the maintainers' code map (`core/Code map.md`). Used as an external tool
+  (`uvx --from graphifyy`), not shipped.
+- **Sculta** (GPL-3.0): an external tool for part B, not shipped.
 - The label font is not shipped: the tools use a system font (Arial on macOS and Windows, DejaVu on Linux) or
   Pillow's default.
