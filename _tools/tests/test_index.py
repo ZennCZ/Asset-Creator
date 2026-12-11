@@ -1,4 +1,5 @@
 import index
+import vaultlib as V
 from helpers import NOTE
 
 
@@ -31,7 +32,7 @@ def test_check_reports_every_problem(make_vault):
         "03 Voxel Model/B.md": NOTE(body="\n".join(["line"] * 260)),
         "03 Voxel Model/C.md": NOTE(extra="status: stub\n"),
         "03 Voxel Model/Lonely.md": NOTE(),
-        "90 Journal/2026-12-01 – x.md": NOTE(stage="90 Journal"),
+        "work/journal/2026-12-01 – x.md": NOTE(stage="90 Journal"),
         "99 Archive/Old.md": NOTE(stage="99 Archive"),
     })
     problems = index.check(index.V.iter_notes(root), root)
@@ -41,7 +42,7 @@ def test_check_reports_every_problem(make_vault):
     assert "03 Voxel Model/C.md: stub, write the content" in problems
     assert "000 Start Here.md: broken link [[Missing]]" in problems
     assert any(p.startswith("03 Voxel Model/Lonely.md: orphan") for p in problems)
-    assert not any(p.startswith(("90 Journal", "99 Archive")) for p in problems)
+    assert not any(p.startswith(("work/journal", "99 Archive")) for p in problems)
 
 
 def test_check_exit_code_1_on_problem(make_vault):
@@ -75,3 +76,9 @@ def test_router_idempotent_and_not_indexed(make_vault):
     index.main([], root)
     assert (root / "ROUTER.md").read_bytes() == first
     assert b"\r" not in first and b"[[ROUTER]]" not in first
+
+
+def test_work_journal_is_not_an_orphan(make_vault):
+    import index as I
+    root = make_vault({"work/journal/2026-12-11 – x.md": NOTE(stage="90 Journal")})
+    assert not [p for p in I.check(V.iter_notes(root), root) if "orphan" in p]

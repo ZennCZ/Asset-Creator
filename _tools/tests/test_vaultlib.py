@@ -1,3 +1,6 @@
+import json
+
+import vaultlib as V
 from helpers import NOTE
 from vaultlib import iter_notes, parse_frontmatter, parse_tldr, read_note, words
 
@@ -100,3 +103,27 @@ def test_dot_and_env_folders_are_not_indexed(make_vault):
     assert [n.rel for n in iter_notes(root)] == ["03 Voxel Model/A.md"]
     titles, files = link_targets(root)
     assert titles == {"A"} and files == {"A.md"}
+
+
+def test_disabled_pack_is_skipped(make_vault):
+    root = make_vault({"packs/animal/01 A/Start – A.md": NOTE(stage="01 A"),
+                       "packs/prop/01 P/Start – P.md": NOTE(stage="01 P"),
+                       "work/profile.json": json.dumps({"packs": ["animal"]})})
+    titles = {n.title for n in V.iter_notes(root)}
+    assert "Start – A" in titles and "Start – P" not in titles
+
+
+def test_no_profile_means_every_pack(make_vault):
+    root = make_vault({"packs/prop/01 P/Start – P.md": NOTE(stage="01 P")})
+    assert [n.title for n in V.iter_notes(root)] == ["Start – P"]
+
+
+def test_all_packs_flag(make_vault):
+    root = make_vault({"packs/prop/01 P/Start – P.md": NOTE(stage="01 P"),
+                       "work/profile.json": json.dumps({"packs": ["animal"]})})
+    assert [n.title for n in V.iter_notes(root, all_packs=True)] == ["Start – P"]
+
+
+def test_broken_profile_means_every_pack(make_vault):
+    root = make_vault({"packs/prop/x/N.md": NOTE(stage="x"), "work/profile.json": "{oops"})
+    assert V.enabled_packs(root) is None and len(V.iter_notes(root)) == 1

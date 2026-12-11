@@ -14,7 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import vaultlib as V  # noqa: E402
 
 REQUIRED = ("stage", "summary", "updated")
-NO_ORPHAN_CHECK = ("90 Journal", "99 Archive")
+NO_ORPHAN_CHECK = ("work/journal/", "99 Archive/")
 
 
 def stage_of(note: V.Note) -> str:
@@ -88,7 +88,7 @@ def check(notes: list[V.Note], root: Path) -> list[str]:
                 inbound[hit[0]] += 1
     for n in notes:
         parts = n.rel.split("/")
-        if len(parts) > 1 and parts[0] not in NO_ORPHAN_CHECK and inbound[n.title] == 0:
+        if len(parts) > 1 and not n.rel.startswith(NO_ORPHAN_CHECK) and inbound[n.title] == 0:
             problems.append(f"{n.rel}: orphan, no note links to it (link it from its stage hub)")
     return problems
 
@@ -99,7 +99,7 @@ def main(argv: list[str] | None = None, root: Path = V.ROOT) -> int:
     ap = argparse.ArgumentParser(description="Rebuild ROUTER.md or check the vault.")
     ap.add_argument("--check", action="store_true", help="list problems instead of writing ROUTER.md")
     args = ap.parse_args(argv)
-    notes = V.iter_notes(root)
+    notes = V.iter_notes(root, all_packs=args.check)
     if args.check:
         problems = check(notes, root)
         for p in problems:

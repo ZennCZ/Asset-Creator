@@ -2,6 +2,7 @@
 tl;dr, headings and wikilinks."""
 from __future__ import annotations
 
+import json
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -9,7 +10,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 # Folders that hold tools, data or templates, not notes.
 IGNORED_DIRS = {"_templates", "_attachments", "_tools", "tools", "assets", "biomes", "exports",
-                "third_party", "examples", ".obsidian", ".git", ".claude", "__pycache__"}
+                "third_party", "examples", ".obsidian", ".git", ".claude", "__pycache__", "docs",
+                "graphify-out"}
 # Skipped at any depth: dot-folders (.git, .venv, .pytest_cache...) and dependency/cache folders.
 SKIP_PARTS = {"venv", "node_modules", "__pycache__"}
 
@@ -129,14 +131,29 @@ def read_note(path: Path, root: Path = ROOT) -> Note:
                 lines=len(text.splitlines()), body=body)
 
 
-def iter_notes(root: Path = ROOT) -> list[Note]:
-    """Every note of the vault (not the ignored folders, not the EXEMPT root files), sorted by path."""
+def enabled_packs(root: Path = ROOT) -> set[str] | None:
+    """Pack ids switched on in work/profile.json; None (no or broken profile) means every pack counts."""
+    p = root / "work" / "profile.json"
+    if not p.is_file():
+        return None
+    try:
+        packs = json.loads(p.read_text(encoding="utf-8")).get("packs")
+    except (ValueError, AttributeError):
+        return None
+    return set(packs) if isinstance(packs, list) else None
+
+
+def iter_notes(root: Path = ROOT, all_packs: bool = False) -> list[Note]:
+    """Every note of the vault (not the ignored folders, not the EXEMPT root files, not disabled packs)."""
+    on = None if all_packs else enabled_packs(root)
     out = []
     for path in sorted(root.rglob("*.md")):
         rel = path.relative_to(root)
         if _hidden(rel.parts[:-1]) or any(part in IGNORED_DIRS for part in rel.parts[:-1]):
             continue
         if len(rel.parts) == 1 and rel.name in EXEMPT:
+            continue
+        if on is not None and len(rel.parts) > 2 and rel.parts[0] == "packs" and rel.parts[1] not in on:
             continue
         out.append(read_note(path, root))
     return out
