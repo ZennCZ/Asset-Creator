@@ -13,7 +13,7 @@ updated: 2026-12-01
 | In | Out |
 |---|---|
 | Finished animal files in `work/assets/animals/<Id>/` | Restricted assets on the user's account; ids in `work/assets/ledger.json` (`animals/<Id>/model`, `animals/<Id>/atlas_<Variant>[_p<k>]`, `animals/<Id>/icon`) |
-| Open Cloud key (Assets read + write) in the key file from `pipeline.config.json`, `"robloxCreator"` set | `work/biomes/<Biome>/<Id>.json` (the install bundle, with a `stamp`) |
+| Open Cloud key (Assets read + write) in the key file from `pipeline.config.json`, `"robloxCreator"` set (`python3 _tools/setup.py --creator userId=<number>`) | `work/biomes/<Biome>/<Id>.json` (the install bundle, with a `stamp`) |
 | `default.project.json` served by `rojo serve` (port 34872) | `ServerStorage.BiomePackTools` in Studio (installer, bundles, kit test) |
 | Studio with the Studio MCP connected | `ServerStorage.BiomePackSource.<Biome>.<Id>`: Root, MeshParts, Motor6Ds, `Clips` (six KeyframeSequences), `Variants`, effects, attributes, tag `VoxelBiomeAnimal` |
 

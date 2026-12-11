@@ -13,6 +13,8 @@ updated: 2026-12-11
 Run `python3 _tools/index.py` first: a fresh copy of the vault has no `ROUTER.md` (it is generated, not shipped). Say in two sentences what the vault does and that the setup takes about 5 minutes. Run `python3 _tools/vault_profile.py --init`.
 
 ## Questions
+A command that starts with `--set` runs as `python3 _tools/vault_profile.py --set …`; the others are shown in full. The ids in `code` are the values the tools accept.
+
 | # | Ask | Choices (recommended first) | Command |
 |---|---|---|---|
 | 1 | What experience do you have with Roblox, Blender and AI tools? | some Roblox · beginner · experienced | `--set experience=some` / `beginner` / `experienced` |
@@ -21,15 +23,16 @@ Run `python3 _tools/index.py` first: a fresh copy of the vault has no `ROUTER.md
 | 4 | GPT for reference sheets: check `codex --version` and `codex login status` first. Use Codex CLI? | Codex CLI · draw by hand in ChatGPT · skip references | `--set gpt.mode=codex` / `manual` / `off` |
 | 5 | Rojo: check `rojo --version`. How do files reach Studio? | Rojo · Studio MCP only · manual .rbxm import | `--set roblox.sync=rojo` / `studio-mcp` / `manual` |
 | 6 | Programs: run `python3 _tools/setup.py`; offer to install what is missing (ask per install) | — | `--set tools.blender=<version> tools.studioMcp=true tools.node=true` |
-| 7 | Where will you publish? (several allowed) | own game · Creator Store · itch.io · BuiltByBit · ClearlyDev · Payhip · Fab · not yet | `--set publish.platforms=own-game,itch` |
-| 8 | Upload to Roblox with Open Cloud? Own account or a group? | yes, own account · yes, group · no | `--set roblox.openCloud=true roblox.creator.userId=<id>` |
-| 9 | What do you want to make? (free text + types) | animals · props · VFX · animations · maps · bundles · scripts | `--set goal="<their words>" packs=animal,prop` |
+| 7 | Where will you publish? (several allowed) | own game `own-game` · Creator Store `creator-store` · itch.io `itch` · BuiltByBit `builtbybit` · ClearlyDev `clearlydev` · Payhip `payhip` · Fab `fab` · not yet (empty) | `--set publish.platforms=own-game,itch`; not yet: `--set publish.platforms=` |
+| 8 | Upload to Roblox with Open Cloud? Own account or a group? | yes, own account · yes, group · no | `--set roblox.openCloud=true`, then `python3 _tools/setup.py --creator userId=<number>` (group: `--creator groupId=<number>`); no: `--set roblox.openCloud=false` |
+| 9 | What do you want to make? (free text + types) | animals `animal` · props `prop` · VFX `vfx` · animations `anim` · maps `map` · bundles `bundle` · scripts `script` | `--set goal="<their words>" packs=animal,prop` |
 
 ## Branches
 - **Codex CLI missing** (question 4): offer to install it (ask first; `npm i -g @openai/codex`, then `codex login`). If they decline: `manual` (Claude writes the prompt, the user draws it in ChatGPT, `_templates/Sheet handoff.md`) or `off`.
 - **Codex CLI present:** run `codex` once to see the model list. Store the newest image-capable model the user's plan offers: `--set gpt.model=<name>`. Write no name you did not see in that list.
-- **Rojo missing** (question 5): `brew install rojo` (macOS) or the Rokit / Aftman route in [[Start – Skills and Tools]], else `studio-mcp` or `manual`.
+- **Rojo missing** (question 5): `brew install rojo` (macOS) or the official install guide (https://rojo.space/docs/v7/getting-started/installation/, versions in [[Start – Skills and Tools]]), else `studio-mcp` or `manual`.
 - **Publishing chosen** (question 7): run `python3 _tools/setup.py --publish` and walk through [[Publishing setup]].
+- **Creator** (question 8): uploads read `"robloxCreator"` from `work/pipeline.config.json`: exactly one of `{"userId": "<number>"}` or `{"groupId": "<number>"}`, never both. `setup.py --creator` writes it (and creates the config from the example on a fresh vault). The user id is the number in the Roblox profile URL (`roblox.com/users/<number>/profile`), the group id the number in the group URL.
 - **API key** (question 8): never ask for it in chat. Show the user where to put it: the file named by `robloxApiKeyFile` in `work/pipeline.config.json`.
 - **Types not shipped yet** (question 9): `vault_profile.py` keeps them as `wantedPacks` and says so; tell the user they come with the next version.
 

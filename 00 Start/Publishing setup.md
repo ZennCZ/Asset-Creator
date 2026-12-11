@@ -10,12 +10,13 @@ updated: 2026-12-11
 > Start a week before launch. `python3 _tools/setup.py --publish` lists your steps for the platforms in `work/profile.json`. Only you can sign up, verify and pay: Claude never does it for you. Mark each step done with `python3 _tools/vault_profile.py --set publish.accounts.<platform>.<step>=done`.
 
 ## Per platform
-The same steps as `_tools/platforms.json`; the step id is in brackets. Facts checked on 2026-11-17.
+The same steps as `_tools/platforms.json`; the step id is in brackets. Facts checked on 2026-11-17. Links go only to the official start pages; find the exact setting from there.
 
 ### Your own Roblox game (`own-game`)
 Nothing to prepare beyond the Roblox upload rules in [[Start – Roblox]] (Restricted assets, the user's confirmation in chat).
 
 ### Roblox Creator Store (`creator-store`), start 7 days early
+Official: Creator docs https://create.roblox.com/docs · your assets https://create.roblox.com/dashboard/creations
 - (`individual`) Sell from your own account: groups cannot sell on the Creator Store [Docs 2026-11-17].
 - (`verify`) Verify your age or government ID in Roblox settings [Docs 2026-11-17].
 - (`2sv`) Turn on 2-Step Verification [Docs 2026-11-17].
@@ -24,11 +25,13 @@ Nothing to prepare beyond the Roblox upload rules in [[Start – Roblox]] (Restr
 - (`aidata`) Turn AI data sharing OFF for paid assets [Docs 2026-11-17].
 
 ### itch.io (`itch`), start 5 days early
+Official: https://itch.io/docs/creators/getting-started
 - (`email`) Verify your e-mail: itch.io blocks uploads until you do [Docs 2026-11-17].
 - (`tax`) Fill in the tax questionnaire under Payouts; without it 30 % may be withheld [Docs 2026-11-17].
 - (`review`) Publish the first page early: a new seller's first page waits for review for a few days [Docs 2026-11-17].
 
 ### BuiltByBit (`builtbybit`), start 7 days early
+Official: https://builtbybit.com
 - (`account`) Create the seller account and the Tebex wallet. Payouts need 18+ or a parent [Docs 2026-11-17].
 - (`ai`) Read the AI rules: substantially AI-generated content is refused. Describe your process honestly [Docs 2026-11-17].
 
@@ -36,9 +39,11 @@ Nothing to prepare beyond the Roblox upload rules in [[Start – Roblox]] (Restr
 - (`stripe`) Connect Stripe Express (13+) [Docs 2026-11-17].
 
 ### Payhip (`payhip`), start 1 day early
+Official: https://payhip.com
 - (`processor`) Connect at least one payment processor, Stripe or PayPal [Docs 2026-11-17].
 
 ### Fab, by Epic (`fab`), start 7 days early
+Official: https://www.fab.com
 - (`agreement`) Accept the Distribution Agreement and pass Trader Verification [Docs 2026-11-17].
 - (`ai`) Tag listings made with AI tools as "Created with AI" [Docs 2026-11-17].
 

@@ -58,4 +58,4 @@ None: setup is text. `setup.py` prints one line per piece, e.g. `OK   Blender: 5
 - [ ] `python3 _tools/setup.py` shows only `OK` and `OPT` lines
 - [ ] `python3 _tools/setup.py --smoke` ends with `ALL OK`
 - [ ] superpowers installed (a new Claude Code session after the install)
-- [ ] For step 09: Rojo 7.7, Studio MCP, the key file and `"robloxCreator"` in `pipeline.config.json`
+- [ ] For step 09: Rojo 7.7, Studio MCP, the key file and `"robloxCreator"` in `work/pipeline.config.json` (`python3 _tools/setup.py --creator userId=<number>`)
