@@ -59,7 +59,11 @@ SLUG_RE = re.compile(r"^[a-z0-9]+(?:_[a-z0-9]+)*$")
 
 
 def rel(path: Path) -> str:
-    return str(path.relative_to(ROOT))
+    """A path for messages and the ledger: vault-relative, work/... for the work folder (also outside the vault)."""
+    for base, prefix in ((ROOT, ""), (WORK, "work/")):
+        if path.is_relative_to(base):
+            return prefix + path.relative_to(base).as_posix()
+    return str(path)
 
 
 def pack_of(animal_id: str) -> str:

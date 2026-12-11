@@ -25,6 +25,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools" / "common"))
 import config as CFG  # noqa: E402
 
+WORK = CFG.WORK
+
 MAC, WIN = platform.system() == "Darwin", platform.system() == "Windows"
 
 
@@ -47,12 +49,21 @@ def _install(mac: str, win: str, other: str) -> str:
     return mac if MAC else win if WIN else other
 
 
+MIGRATE = "old layout: run python3 _tools/migrate.py (dry run first, ask the user)"
+
+
 def _config_path() -> Path:
-    return ROOT / "work" / "pipeline.config.json"
+    return WORK / "pipeline.config.json"
+
+
+def _legacy_config() -> Path | None:
+    """The root pipeline.config.json of a vault from before part A, while work/ has no config yet (else None)."""
+    old = ROOT / "pipeline.config.json"
+    return old if old.exists() and not _config_path().exists() else None
 
 
 def _config() -> dict:
-    path = _config_path()
+    path = _legacy_config() or _config_path()  # an old root config is only read: migrate.py moves it
     if not path.exists():
         path.parent.mkdir(parents=True, exist_ok=True)
         example = ROOT / "pipeline.config.example.json"
@@ -66,9 +77,13 @@ def _config() -> dict:
     return data
 
 
-def _save(cfg: dict) -> None:
+def _save(cfg: dict) -> bool:
+    """Write work/pipeline.config.json. False (nothing written) while the old root config is not migrated yet."""
+    if _legacy_config():
+        return False
     _config_path().write_text(json.dumps(cfg, indent=2) + "\n", encoding="utf-8")
     CFG.load.cache_clear()
+    return True
 
 
 def check_python():
@@ -143,7 +158,8 @@ def check_blender():
         return "YOU", "Blender", "not found -> install Blender 5.2 LTS from https://www.blender.org/download/lts/ and run setup again"
     version, exe = found[-1]
     cfg["blender"] = exe
-    _save(cfg)
+    if not _save(cfg):
+        return "FIX", "Blender", f"found {exe}, not saved: {MIGRATE}"
     ver = ".".join(map(str, version)) if version != (0,) else "unknown version"
     note = "" if version[:2] == (5, 2) else " (tested with 5.2.3; other versions may differ)"
     return "OK", "Blender", f"{ver} at {exe}, saved to pipeline.config.json{note}"
@@ -227,7 +243,9 @@ def check_rubrics():
 
 
 def check_ledger():
-    ledger = ROOT / "work" / "assets" / "ledger.json"
+    ledger = WORK / "assets" / "ledger.json"
+    if not ledger.exists() and ((ROOT / "assets" / "ledger.json").exists() or _legacy_config()):
+        return "FIX", "Asset ledger", MIGRATE
     if not ledger.exists():
         ledger.parent.mkdir(parents=True, exist_ok=True)
         ledger.write_text("{}\n", encoding="utf-8")

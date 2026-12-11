@@ -72,7 +72,7 @@ def note_text(data: dict, a: dict, slug: str, root: Path = WORK) -> str:
     sheet_dir = root / "assets" / "sheets" / slug
     prompt = find_prompt(sheet_dir, a["id"])
     text = prompt.read_text(encoding="utf-8") if prompt else ""
-    prompt_rel = prompt.relative_to(root).as_posix() if prompt else f"work/assets/sheets/{slug}/prompts/<NN>_{a['id']}.md (missing)"
+    prompt_rel = "work/" + prompt.relative_to(root).as_posix() if prompt else f"work/assets/sheets/{slug}/prompts/<NN>_{a['id']}.md (missing)"
     tree = prompt_line(text, "BONE TREE") or "—"
     poses = prompt_line(text, "POSES") or "—"
     fx = ", ".join(f"`{f['name']}` ({f['kind']}, {f['part']})" for f in a.get("fx", [])) or "—"

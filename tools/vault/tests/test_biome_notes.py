@@ -56,6 +56,7 @@ def test_create_writes_notes_that_pass_the_index_check(tmp_path):
     root = make_vault(tmp_path)
     BN.create("TestMarsh", root)
     note = (root / BN.ANIMALS_DIR / "Test Marsh" / "My Animal.md").read_text(encoding="utf-8")
+    assert "prompt `work/assets/sheets/test_marsh/prompts/01_MyAnimal.md`" in note
     assert "| fur | `#A0522D` |" in note and "Root > Body > Head" in note and "Walk – trots" in note
     assert "`FxLeaf` (sparkle, Head)" in note and "[[Test Marsh]]" in note
     other = (root / BN.ANIMALS_DIR / "Test Marsh" / "Other Bug.md").read_text(encoding="utf-8")

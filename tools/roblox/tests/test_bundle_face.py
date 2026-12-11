@@ -56,3 +56,13 @@ def test_bundle_face_textures_and_decals(tmp_path, monkeypatch):
                          "tex": {"Blink": {"Base": "rbxassetid://21", "Golden": "", "Crystal": "", "Spectral": ""}}}
     assert b["decals"] == {"animals/Bat/face_Blink_Golden": 12}
     assert b["clips"]["Eat"]["keyframes"][0]["markers"] == [["Face", "Blink"]]
+
+
+def test_missing_files_with_work_outside_the_vault(tmp_path, monkeypatch):
+    import pytest
+    monkeypatch.setattr(BB, "ROOT", tmp_path / "vault")
+    monkeypatch.setattr(BB, "WORK", tmp_path / "elsewhere")
+    (tmp_path / "elsewhere" / "assets" / "animals" / "Bat").mkdir(parents=True)
+    with pytest.raises(SystemExit) as e:
+        BB.bundle(DATA, ANIMAL, {})
+    assert "missing work/assets/animals/Bat/rig.json" in str(e.value)

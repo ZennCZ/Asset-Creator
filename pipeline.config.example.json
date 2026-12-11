@@ -5,6 +5,5 @@
   "robloxApiKeyFile": "~/.config/roblox/api_key",
   "robloxCreator": {"userId": ""},
   "scratch": "",
-  "rubrics": "third_party/quality-score/rubrics",
-  "scoreLog": "work/assets/scores.jsonl"
+  "rubrics": "third_party/quality-score/rubrics"
 }

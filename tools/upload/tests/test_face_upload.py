@@ -43,3 +43,13 @@ def test_bad_expression_name_blocks(tmp_path):
     write_rig(tmp_path, {"part": "Face", "page": 2, "default": "Neutral", "names": ["Neutral", "../x"], "files": {}})
     rows, problems = BU.face_rows(tmp_path, "Bat")
     assert rows == [] and problems and "letters and digits" in problems[0]
+
+
+def test_work_outside_the_vault_is_shown_as_work_path(tmp_path, monkeypatch):
+    monkeypatch.setattr(BU, "ROOT", tmp_path / "vault")
+    monkeypatch.setattr(BU, "WORK", tmp_path / "elsewhere")
+    (tmp_path / "elsewhere" / "assets" / "animals" / "Bat").mkdir(parents=True)
+    assert BU.rel(tmp_path / "elsewhere" / "assets" / "x.png") == "work/assets/x.png"
+    assert BU.rel(tmp_path / "vault" / "tools" / "x.py") == "tools/x.py"
+    _, _, problems = BU.items("Bat", None)
+    assert problems == ["Bat: missing work/assets/animals/Bat/rig.json (page count unknown)"]

@@ -156,13 +156,21 @@ def set_part_pages(rig: dict) -> int:
     return pages
 
 
+def shown(path: Path) -> str:
+    """A path for messages: vault-relative, work/... for the work folder (also outside the vault)."""
+    for base, prefix in ((ROOT, ""), (WORK, "work/")):
+        if path.is_relative_to(base):
+            return prefix + path.relative_to(base).as_posix()
+    return str(path)
+
+
 def bundle(data: dict, a: dict, ledger: dict) -> dict:
     ident = a["id"]
     d = WORK / "assets" / "animals" / ident
     clip_files = [d / "anims" / f"{ident}_{c}.rbxmx" for c in CLIPS]
     missing = [p for p in [d / "rig.json", d / "anims.py"] + clip_files if not p.is_file()]
     if missing:
-        sys.exit(f"{ident}: not built yet, missing {', '.join(str(p.relative_to(ROOT)) for p in missing)}"
+        sys.exit(f"{ident}: not built yet, missing {', '.join(shown(p) for p in missing)}"
                  " (use --only for the finished animals)")
     stale = [p.name for p in clip_files if p.stat().st_mtime < (d / "anims.py").stat().st_mtime]
     if stale:

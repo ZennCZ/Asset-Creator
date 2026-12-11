@@ -15,6 +15,7 @@ def test_missing_tool_gives_fix_or_you(monkeypatch):
 
 def test_blender_written_to_config(tmp_path, monkeypatch):
     monkeypatch.setattr(S, "ROOT", tmp_path)
+    monkeypatch.setattr(S, "WORK", tmp_path / "work")
     (tmp_path / "pipeline.config.example.json").write_text(json.dumps({"blender": ""}), encoding="utf-8")
     monkeypatch.setattr(S.CFG, "blender_candidates", lambda: [((5, 2, 3), "/opt/blender")])
     status, _, detail = S.check_blender()
@@ -24,6 +25,7 @@ def test_blender_written_to_config(tmp_path, monkeypatch):
 
 def test_no_blender_is_a_you_step(tmp_path, monkeypatch):
     monkeypatch.setattr(S, "ROOT", tmp_path)
+    monkeypatch.setattr(S, "WORK", tmp_path / "work")
     (tmp_path / "pipeline.config.example.json").write_text("{}", encoding="utf-8")
     monkeypatch.setattr(S.CFG, "blender_candidates", lambda: [])
     assert S.check_blender()[0] == "YOU"
@@ -94,6 +96,7 @@ def _clean_env(monkeypatch):
 
 def _cfg_root(tmp_path, monkeypatch, content="{}"):
     monkeypatch.setattr(S, "ROOT", tmp_path)
+    monkeypatch.setattr(S, "WORK", tmp_path / "work")
     (tmp_path / "pipeline.config.example.json").write_text(content, encoding="utf-8")
 
 
@@ -225,6 +228,7 @@ def test_rojo_only_7_7_is_ok(monkeypatch, out, status):
 def test_smoke_failure_is_fail_with_last_five_lines(tmp_path, monkeypatch):
     (tmp_path / "examples" / "archetypes" / "Meganeura").mkdir(parents=True)
     monkeypatch.setattr(S, "ROOT", tmp_path)
+    monkeypatch.setattr(S, "WORK", tmp_path / "work")
     monkeypatch.setattr(S, "_run_long", lambda cmd: (1, "\n".join(f"l{i}" for i in range(10))))
     status, label, detail = S.smoke()
     assert (status, label) == ("FAIL", "Smoke test") and "l9" in detail and "l5" in detail and "l4" not in detail
@@ -236,6 +240,7 @@ def test_exit_code_counts_fail():
 
 def test_bad_config_json_is_a_friendly_exit(tmp_path, monkeypatch):
     monkeypatch.setattr(S, "ROOT", tmp_path)
+    monkeypatch.setattr(S, "WORK", tmp_path / "work")
     (tmp_path / "work").mkdir(exist_ok=True)
     (tmp_path / "work" / "pipeline.config.json").write_text("{oops", encoding="utf-8")
     with pytest.raises(SystemExit) as e:
@@ -284,6 +289,7 @@ def test_zstd_missing_per_platform(monkeypatch):
 def test_smoke_pytest_has_no_cacheprovider(tmp_path, monkeypatch):
     (tmp_path / "examples" / "archetypes" / "Meganeura").mkdir(parents=True)
     monkeypatch.setattr(S, "ROOT", tmp_path)
+    monkeypatch.setattr(S, "WORK", tmp_path / "work")
     cmds = []
     monkeypatch.setattr(S, "_run_long", lambda cmd: (cmds.append(cmd), (0, ""))[1])
     S.smoke()
@@ -302,5 +308,60 @@ def test_rubrics_need_model_animation_and_vfx(tmp_path, monkeypatch):
 
 def test_ledger_in_work(tmp_path, monkeypatch):
     monkeypatch.setattr(S, "ROOT", tmp_path)
+    monkeypatch.setattr(S, "WORK", tmp_path / "work")
     assert S.check_ledger()[0] == "OK"
     assert (tmp_path / "work" / "assets" / "ledger.json").read_text(encoding="utf-8") == "{}\n"
+
+
+def _old_vault(tmp_path, monkeypatch, config=None, ledger=False):
+    monkeypatch.setattr(S, "ROOT", tmp_path)
+    monkeypatch.setattr(S, "WORK", tmp_path / "work")
+    (tmp_path / "pipeline.config.example.json").write_text("{}", encoding="utf-8")
+    if config is not None:
+        (tmp_path / "pipeline.config.json").write_text(json.dumps(config), encoding="utf-8")
+    if ledger:
+        (tmp_path / "assets").mkdir()
+        (tmp_path / "assets" / "ledger.json").write_text('{"k": {"assetId": 1}}', encoding="utf-8")
+
+
+def test_old_root_config_is_read_and_work_copy_never_created(tmp_path, monkeypatch):
+    _old_vault(tmp_path, monkeypatch, {"robloxCreator": {"userId": "42"}})
+    assert S._config()["robloxCreator"] == {"userId": "42"}
+    assert S.check_creator()[0] == "OK"
+    assert not (tmp_path / "work").exists()
+
+
+def test_old_root_config_is_not_saved_over(tmp_path, monkeypatch):
+    _old_vault(tmp_path, monkeypatch, {"blender": str(tmp_path / "gone")})
+    monkeypatch.setattr(S.CFG, "blender_candidates", lambda: [((5, 2, 3), "/opt/b")])
+    status, _, detail = S.check_blender()
+    assert status == "FIX" and "migrate.py" in detail and "/opt/b" in detail
+    assert not (tmp_path / "work").exists()
+    assert json.loads((tmp_path / "pipeline.config.json").read_text(encoding="utf-8")) == {"blender": str(tmp_path / "gone")}
+    assert S._save({"blender": "/x"}) is False and not (tmp_path / "work").exists()
+
+
+def test_work_config_wins_over_old_root_config(tmp_path, monkeypatch):
+    _old_vault(tmp_path, monkeypatch, {"blender": "/old"})
+    (tmp_path / "work").mkdir()
+    (tmp_path / "work" / "pipeline.config.json").write_text('{"blender": "/new"}', encoding="utf-8")
+    assert S._config()["blender"] == "/new"
+    assert S._save({"blender": "/newer"}) is True
+    assert json.loads((tmp_path / "pipeline.config.json").read_text(encoding="utf-8")) == {"blender": "/old"}
+
+
+def test_old_root_ledger_is_a_fix_not_a_new_ledger(tmp_path, monkeypatch):
+    _old_vault(tmp_path, monkeypatch, ledger=True)
+    status, label, detail = S.check_ledger()
+    assert (status, label) == ("FIX", "Asset ledger") and "migrate.py" in detail
+    assert not (tmp_path / "work").exists()
+
+
+def test_old_root_config_alone_blocks_a_new_ledger(tmp_path, monkeypatch):
+    _old_vault(tmp_path, monkeypatch, {})
+    assert S.check_ledger()[0] == "FIX"
+    assert not (tmp_path / "work").exists()
+
+
+def test_setup_uses_cfg_work():
+    assert S.WORK == S.CFG.WORK

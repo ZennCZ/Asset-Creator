@@ -164,7 +164,7 @@ def test_work_env(monkeypatch):
     try:
         assert fresh_c.WORK == Path("/tmp/elsewhere")
     finally:
-        monkeypatch.delenv("VAP_WORK")
+        monkeypatch.undo()
         importlib.reload(C)
 
 
@@ -179,3 +179,8 @@ def test_work_config_wins_over_legacy(fresh):
     (fresh / "legacy.config.json").write_text(json.dumps({"blender": "/opt/old"}), encoding="utf-8")
     write(fresh, {"blender": "/opt/new"})
     assert C.load()["blender"] == "/opt/new"
+
+
+def test_example_config_leaves_score_log_to_the_default():
+    example = json.loads((C.ROOT / "pipeline.config.example.json").read_text(encoding="utf-8"))
+    assert "scoreLog" not in example
