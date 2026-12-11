@@ -1,6 +1,6 @@
 """Check and set up everything the pipeline needs; Claude runs this first in a fresh copy of the vault.
 
-    python3 _tools/setup.py           # check, create pipeline.config.json and assets/ledger.json, print the report
+    python3 _tools/setup.py           # check, create work/pipeline.config.json and work/assets/ledger.json, print the report
     python3 _tools/setup.py --smoke   # also build an archetype without renders and run the tests
 
 Each line is OK (done), FIX (Claude runs the shown command after the user agrees), YOU (only the user can do it,
@@ -48,12 +48,13 @@ def _install(mac: str, win: str, other: str) -> str:
 
 
 def _config_path() -> Path:
-    return ROOT / "pipeline.config.json"
+    return ROOT / "work" / "pipeline.config.json"
 
 
 def _config() -> dict:
     path = _config_path()
     if not path.exists():
+        path.parent.mkdir(parents=True, exist_ok=True)
         example = ROOT / "pipeline.config.example.json"
         path.write_text(example.read_text(encoding="utf-8") if example.exists() else "{}\n", encoding="utf-8")
     try:
@@ -226,11 +227,11 @@ def check_rubrics():
 
 
 def check_ledger():
-    ledger = ROOT / "assets" / "ledger.json"
+    ledger = ROOT / "work" / "assets" / "ledger.json"
     if not ledger.exists():
         ledger.parent.mkdir(parents=True, exist_ok=True)
         ledger.write_text("{}\n", encoding="utf-8")
-    return "OK", "Asset ledger", "assets/ledger.json"
+    return "OK", "Asset ledger", "work/assets/ledger.json"
 
 
 CHECKS = (check_python, check_packages, check_uv, check_ffmpeg, check_zstd, check_blender, check_codex, check_generated_images,

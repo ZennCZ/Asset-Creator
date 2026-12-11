@@ -19,7 +19,7 @@ def test_blender_written_to_config(tmp_path, monkeypatch):
     monkeypatch.setattr(S.CFG, "blender_candidates", lambda: [((5, 2, 3), "/opt/blender")])
     status, _, detail = S.check_blender()
     assert status == "OK" and "5.2.3" in detail
-    assert json.loads((tmp_path / "pipeline.config.json").read_text(encoding="utf-8"))["blender"] == "/opt/blender"
+    assert json.loads((tmp_path / "work" / "pipeline.config.json").read_text(encoding="utf-8"))["blender"] == "/opt/blender"
 
 
 def test_no_blender_is_a_you_step(tmp_path, monkeypatch):
@@ -175,18 +175,20 @@ def test_blender_valid_config_is_kept(tmp_path, monkeypatch):
     mine = tmp_path / "myblender"
     mine.write_text("", encoding="utf-8")
     _cfg_root(tmp_path, monkeypatch)
-    (tmp_path / "pipeline.config.json").write_text(json.dumps({"blender": str(mine)}), encoding="utf-8")
+    (tmp_path / "work").mkdir(exist_ok=True)
+    (tmp_path / "work" / "pipeline.config.json").write_text(json.dumps({"blender": str(mine)}), encoding="utf-8")
     monkeypatch.setattr(S.CFG, "blender_candidates", lambda: [((5, 2, 3), "/opt/other")])
     status, _, detail = S.check_blender()
     assert status == "OK" and str(mine) in detail
-    assert json.loads((tmp_path / "pipeline.config.json").read_text(encoding="utf-8"))["blender"] == str(mine)
+    assert json.loads((tmp_path / "work" / "pipeline.config.json").read_text(encoding="utf-8"))["blender"] == str(mine)
 
 
 def test_blender_bare_name_resolved_via_path(tmp_path, monkeypatch):
     exe = tmp_path / "blender"
     exe.write_text("", encoding="utf-8")
     _cfg_root(tmp_path, monkeypatch)
-    (tmp_path / "pipeline.config.json").write_text(json.dumps({"blender": "blender"}), encoding="utf-8")
+    (tmp_path / "work").mkdir(exist_ok=True)
+    (tmp_path / "work" / "pipeline.config.json").write_text(json.dumps({"blender": "blender"}), encoding="utf-8")
     monkeypatch.setattr(S.CFG.shutil, "which", lambda n: str(exe))
     monkeypatch.setattr(S.CFG, "blender_candidates", lambda: [])
     assert S.check_blender()[:3:2] == ("OK", str(exe))
@@ -198,17 +200,18 @@ def test_blender_env_wins_and_invalid_env_is_you(tmp_path, monkeypatch):
     _cfg_root(tmp_path, monkeypatch)
     monkeypatch.setattr(S.CFG, "blender_candidates", lambda: [((5, 2, 3), "/opt/b")])
     monkeypatch.setenv("BLENDER", str(exe))
-    assert S.check_blender()[0] == "OK" and not (tmp_path / "pipeline.config.json").read_text(encoding="utf-8").count("opt/b")
+    assert S.check_blender()[0] == "OK" and not (tmp_path / "work" / "pipeline.config.json").read_text(encoding="utf-8").count("opt/b")
     monkeypatch.setenv("BLENDER", str(tmp_path / "missing"))
     assert S.check_blender()[0] == "YOU"
 
 
 def test_blender_invalid_config_is_replaced_by_detected(tmp_path, monkeypatch):
     _cfg_root(tmp_path, monkeypatch)
-    (tmp_path / "pipeline.config.json").write_text(json.dumps({"blender": str(tmp_path / "gone")}), encoding="utf-8")
+    (tmp_path / "work").mkdir(exist_ok=True)
+    (tmp_path / "work" / "pipeline.config.json").write_text(json.dumps({"blender": str(tmp_path / "gone")}), encoding="utf-8")
     monkeypatch.setattr(S.CFG, "blender_candidates", lambda: [((5, 2, 3), "/opt/b")])
     assert S.check_blender()[0] == "OK"
-    assert json.loads((tmp_path / "pipeline.config.json").read_text(encoding="utf-8"))["blender"] == "/opt/b"
+    assert json.loads((tmp_path / "work" / "pipeline.config.json").read_text(encoding="utf-8"))["blender"] == "/opt/b"
 
 
 @pytest.mark.parametrize("out,status", [("rojo 7.7.1", "OK"), ("rojo 7.4.0", "OPT"), ("rojo 7.70.2", "OPT")])
@@ -233,7 +236,8 @@ def test_exit_code_counts_fail():
 
 def test_bad_config_json_is_a_friendly_exit(tmp_path, monkeypatch):
     monkeypatch.setattr(S, "ROOT", tmp_path)
-    (tmp_path / "pipeline.config.json").write_text("{oops", encoding="utf-8")
+    (tmp_path / "work").mkdir(exist_ok=True)
+    (tmp_path / "work" / "pipeline.config.json").write_text("{oops", encoding="utf-8")
     with pytest.raises(SystemExit) as e:
         S._config()
     assert "pipeline.config.json" in str(e.value)
@@ -294,3 +298,9 @@ def test_rubrics_need_model_animation_and_vfx(tmp_path, monkeypatch):
     (tmp_path / "animation.md").write_text("x", encoding="utf-8")
     (tmp_path / "vfx.md").write_text("x", encoding="utf-8")
     assert S.check_rubrics()[0] == "OK"
+
+
+def test_ledger_in_work(tmp_path, monkeypatch):
+    monkeypatch.setattr(S, "ROOT", tmp_path)
+    assert S.check_ledger()[0] == "OK"
+    assert (tmp_path / "work" / "assets" / "ledger.json").read_text(encoding="utf-8") == "{}\n"
