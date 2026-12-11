@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo `# <#` >/dev/null; sh \"${CLAUDE_PROJECT_DIR}/_tools/hooks/fwjelaa/fwjelaa-check.sh\"; exit $? #> >$null; powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File \"${CLAUDE_PROJECT_DIR}/_tools/hooks/fwjelaa/fwjelaa-check.ps1\"; exit $LASTEXITCODE",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}

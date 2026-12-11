@@ -2,7 +2,7 @@
 tags: [hub, setup, skills, mcp, blender, codex, rojo, superpowers]
 stage: 10 Skills and Tools
 summary: Where to get every skill, MCP server and program the pipeline needs, which versions were tested, and how _tools/setup.py checks them.
-updated: 2026-12-01
+updated: 2026-12-11
 ---
 # Start – Skills and Tools
 
@@ -35,6 +35,9 @@ updated: 2026-12-01
 Ask for one by name ("use the superpowers:brainstorming skill").
 
 **Methods referenced, not shipped:** the VFX house rules follow the `fwjelaa-vfx` method by fwjelaa (see [[Start – VFX]] and `CREDITS.md`). The grading rubrics are shipped in `third_party/quality-score/` under their own CC BY 4.0 licence.
+
+### Luau check hook
+After every Write or Edit of a `.luau` file (and `.lua` in a Roblox project), Claude Code runs the fwjelaa check from `_tools/hooks/fwjelaa/` (wired in `.claude/settings.json`; used with the author's permission, see `CREDITS.md`). It flags well-known Roblox mistakes: deprecated `wait`/`spawn`/`delay`, unvalidated remote arguments, DataStore calls without `pcall`, unsafe `ProcessReceipt`, `while true` loops with no yield, connections made in loops, client-set currency. Claude gets each finding with a fix hint and fixes it in the same turn. The notes it names (`fwjelaa vault/...`) are in the fwjelaa vault, an optional separate install; the hook works without them. Turn it off with `FWJELAA_HOOK=off` in the environment (for example in `.claude/settings.local.json` under `"env"`).
 
 ## Commands
 ```bash
