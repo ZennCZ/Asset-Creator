@@ -80,4 +80,4 @@ For the Claude Pro plan, or whenever the usage limit is tight. The plan you name
 
 ## Rules and memory
 - [[AGENTS]] · [[Decisions]] · [[Lessons]] · [[Symptoms]] · [[My Lessons]] · [[My Symptoms]] · [[Open Questions]]
-- Licence: `LICENSE.md` (what you make is yours; the vault is free to use and share, not to sell; credit @zen / Discord megi9073) · thanks: `CREDITS.md` · versions: `CHANGELOG.md`
+- Licence: `LICENSE.md` (what you make is yours to use and sell, no credit needed, and the kit code inside your models counts as part of them; the vault itself is free to use and share, not to resell or re-upload as a pack; by @zen / Discord megi9073) · thanks: `CREDITS.md` · versions: `CHANGELOG.md`

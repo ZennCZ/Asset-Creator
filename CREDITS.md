@@ -1,6 +1,7 @@
 # Credits
 
-Asset Creator vault by **@zen** (Discord: megi9073). Licence: `LICENSE.md`.
+Asset Creator vault by **@zen** (Discord: megi9073). Licence: `LICENSE.md` (what you make is yours; the vault is not
+for resale).
 
 ## Origin
 This vault was made while building the Roblox game Catching Animals: its tools, limits and lessons come from building that game's voxel animals, and its free-pack examples (see `LICENSE.md`) come from that game's free "Free Ultimate Voxel Animal Pack".

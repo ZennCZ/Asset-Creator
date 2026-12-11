@@ -6,7 +6,9 @@ Read this instead of studying voxlib and the archetype sources. Copy the archety
 approved sheet `assets/sheets/<slug>/<Id>.png` and its prompt in `assets/sheets/<slug>/prompts/` (PALETTE = palette,
 PARTS = bones, BONE TREE = parents). Bones, size, rig, neon, glass, fx: `biomes/<Biome>/animals.json`.
 
-The free-pack archetypes (Meganeura, TerrorBird) are under the free pack's licence, not the vault's: see `LICENSE.md`.
+The helpers you keep (Part class, `emit()`, `tone()`, the spec writer) become part of your own animal: ship and sell
+that freely. The Meganeura and TerrorBird animals themselves (their body-part builders and models built from them)
+stay under the free pack's licence and are not yours to share or sell: see `LICENSE.md`.
 
 ## 1. Start by archetype
 

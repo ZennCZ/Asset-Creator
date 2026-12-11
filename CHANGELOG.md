@@ -12,7 +12,8 @@
 - Packs: notes split into `00 Start/`, `core/` and `packs/animal/` (with `pack.json`); the index and search read only
   the packs enabled in the profile.
 - New `CLAUDE.md` and `AGENTS.md` (autonomy levels, session rules).
-- Licence: what you make is yours; the vault is free to use and share, not to sell (`LICENSE.md`).
+- Licence: what you make is yours to use and sell, kit runtime code included; the vault itself is free to use and
+  share, not to resell or re-upload as a pack (`LICENSE.md`). Replaces MIT / CC BY 4.0 of 0.1.0.
 - Luau check hook (after the fwjelaa vault, with the author's permission).
 - graphify code map for maintainers (not shipped).
 - `tools/anim/showcase.py` (+ `blender_showcase.py`, `tests/test_showcase.py`): a showcase video of one animal
