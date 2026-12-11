@@ -1,0 +1,4 @@
+# graphify maps the tool code only (see core/Code map.md); notes are searched with _tools/find.py
+*.md
+*.json
+_attachments/

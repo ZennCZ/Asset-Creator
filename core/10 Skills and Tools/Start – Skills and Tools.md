@@ -39,6 +39,9 @@ Ask for one by name ("use the superpowers:brainstorming skill").
 ### Luau check hook
 After every Write or Edit of a `.luau` file (and `.lua` in a Roblox project), Claude Code runs the fwjelaa check from `_tools/hooks/fwjelaa/` (wired in `.claude/settings.json`; used with the author's permission, see `CREDITS.md`). It flags well-known Roblox mistakes: deprecated `wait`/`spawn`/`delay`, unvalidated remote arguments, DataStore calls without `pcall`, unsafe `ProcessReceipt`, `while true` loops with no yield, connections made in loops, client-set currency. Claude gets each finding with a fix hint and fixes it in the same turn. The notes it names (`fwjelaa vault/...`) are in the fwjelaa vault, an optional separate install; the hook works without them. Turn it off with `FWJELAA_HOOK=off` in the environment (for example in `.claude/settings.local.json` under `"env"`).
 
+### Code map (maintainers)
+To change the vault's own code, map and query it with graphify instead of reading file after file: [[Code map]].
+
 ## Commands
 ```bash
 python3 _tools/setup.py            # the report; creates pipeline.config.json and work/assets/ledger.json
