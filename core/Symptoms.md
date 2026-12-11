@@ -159,3 +159,7 @@ updated: 2026-12-01
 ### pip refuses to install Pillow ("externally managed")
 - Cause: a Homebrew or system Python protects itself (PEP 668).
 - Fix: run the exact command `_tools/setup.py` prints.
+
+### graphify reports syntax errors in Luau files that run fine
+- Cause: graphify's tree-sitter Luau grammar does not know every Luau feature (type annotations, generics), so its symbols for those files are incomplete. The code itself is fine: all 5 `.luau` files parse with stylua [Measured 2026-12-11].
+- Fix: check with `stylua --syntax luau --check <file>`; trust stylua, not the code map, for Luau files.
