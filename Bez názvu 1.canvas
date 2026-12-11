@@ -1,7 +1,0 @@
-{
-	"nodes":[
-		{"id":"cb428389918c9fbb","x":-123,"y":2,"width":250,"height":60,"type":"text","text":""},
-		{"id":"4dc362efdab5f0ea","x":-120,"y":-140,"width":250,"height":60,"type":"text","text":""}
-	],
-	"edges":[]
-}
