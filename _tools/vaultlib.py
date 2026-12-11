@@ -19,7 +19,7 @@ SKIP_PARTS = {"venv", "node_modules", "__pycache__"}
 def _hidden(parts) -> bool:
     return any(p.startswith(".") or p in SKIP_PARTS for p in parts)
 # Root files that are not notes: no frontmatter and no checks, but other notes may link to them.
-EXEMPT = {"ROUTER.md", "CLAUDE.md", "LICENSE.md", "CREDITS.md", "CHANGELOG.md"}
+EXEMPT = {"ROUTER.md", "CLAUDE.md", "LICENSE.md", "CREDITS.md", "CHANGELOG.md", "README.md"}
 MAX_LINES = 250
 LINK_RE = re.compile(r"\[\[([^\]|#\\]+)(?:#[^\]|\\]*)?(?:\\?\|[^\]]*)?\]\]")
 HEADING_RE = re.compile(r"^(#{1,6})\s+(.*\S)\s*$")
@@ -140,7 +140,9 @@ def enabled_packs(root: Path = ROOT) -> set[str] | None:
         packs = json.loads(p.read_text(encoding="utf-8")).get("packs")
     except (ValueError, AttributeError):
         return None
-    return set(packs) if isinstance(packs, list) else None
+    if isinstance(packs, list) and all(isinstance(x, str) for x in packs):
+        return set(packs)
+    return None
 
 
 def iter_notes(root: Path = ROOT, all_packs: bool = False) -> list[Note]:

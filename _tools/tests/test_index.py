@@ -82,3 +82,16 @@ def test_work_journal_is_not_an_orphan(make_vault):
     import index as I
     root = make_vault({"work/journal/2026-12-11 – x.md": NOTE(stage="90 Journal")})
     assert not [p for p in I.check(V.iter_notes(root), root) if "orphan" in p]
+
+
+def test_router_skips_disabled_pack_but_check_sees_it(make_vault, capsys):
+    import json
+    root = make_vault({"packs/animal/01 A/Start – A.md": NOTE(stage="01 A", summary="Animal hub."),
+                       "packs/prop/01 P/Start – P.md": NOTE(stage="01 P", summary="Prop hub.", body="[[Nowhere]]"),
+                       "work/profile.json": json.dumps({"packs": ["animal"]})})
+    assert index.main([], root=root) == 0
+    router = (root / "ROUTER.md").read_text(encoding="utf-8")
+    assert "Start – A" in router and "Start – P" not in router
+    capsys.readouterr()
+    assert index.main(["--check"], root=root) == 1
+    assert "packs/prop/01 P/Start – P.md: broken link [[Nowhere]]" in capsys.readouterr().out

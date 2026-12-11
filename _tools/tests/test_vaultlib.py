@@ -127,3 +127,13 @@ def test_all_packs_flag(make_vault):
 def test_broken_profile_means_every_pack(make_vault):
     root = make_vault({"packs/prop/x/N.md": NOTE(stage="x"), "work/profile.json": "{oops"})
     assert V.enabled_packs(root) is None and len(V.iter_notes(root)) == 1
+
+
+def test_profile_packs_not_strings_means_every_pack(make_vault):
+    root = make_vault({"packs/prop/x/N.md": NOTE(stage="x"), "work/profile.json": json.dumps({"packs": [["x"]]})})
+    assert V.enabled_packs(root) is None and len(V.iter_notes(root)) == 1
+
+
+def test_root_readme_is_exempt(make_vault):
+    root = make_vault({"README.md": "# Repo\n", "03 Voxel Model/A.md": NOTE()})
+    assert [n.title for n in V.iter_notes(root)] == ["A"]

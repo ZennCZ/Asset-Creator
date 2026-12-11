@@ -62,7 +62,9 @@ def load(root: Path = ROOT) -> dict | None:
         data = json.loads(p.read_text(encoding="utf-8"))
     except ValueError as err:
         raise SystemExit(f"{p} is not valid JSON: {err}")
-    return data if isinstance(data, dict) else None
+    if not isinstance(data, dict):
+        raise SystemExit(f"{p} is not a JSON object: fix or remove it")
+    return data
 
 
 def save(data: dict, root: Path = ROOT) -> None:

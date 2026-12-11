@@ -67,3 +67,14 @@ def test_check_finds_problems():
 def test_never_stores_a_key():
     with pytest.raises(ValueError):
         P.set_value(P.defaults(), "roblox.apiKey", "abc")
+
+
+def test_non_object_profile_is_refused(tmp_path):
+    p = tmp_path / "work" / "profile.json"
+    p.parent.mkdir()
+    p.write_text("[1, 2]", encoding="utf-8")
+    with pytest.raises(SystemExit):
+        P.load(tmp_path)
+    with pytest.raises(SystemExit):
+        P.main(["--init"], root=tmp_path)
+    assert p.read_text(encoding="utf-8") == "[1, 2]"
