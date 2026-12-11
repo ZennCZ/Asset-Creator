@@ -108,3 +108,22 @@ def test_glossary_terms_in_order(make_vault):
 def test_real_vault_packs_and_styles_validate():
     assert PK.problems() == []
     assert "animal" in PK.shipped()
+
+
+def test_wrong_types_are_reported(make_vault):
+    root = good_vault(make_vault, hubs="Start – Prop Build", bar=True, shipped="yes", build=[])
+    (root / "core/styles/lowpoly/style.json").write_text(style_json(keywords="low-poly", build=[], look=3))
+    probs = PK.problems(root)
+    assert "packs/prop/pack.json: hubs must be a list of strings" in probs
+    assert "packs/prop/pack.json: bar must be a number" in probs
+    assert "packs/prop/pack.json: shipped must be true or false" in probs
+    assert "core/styles/lowpoly/style.json: keywords must be a list of strings" in probs
+    assert "core/styles/lowpoly/style.json: build must be an object" in probs
+    assert "core/styles/lowpoly/style.json: look must be a string" in probs
+
+
+def test_paths_must_stay_inside_the_vault(make_vault):
+    root = good_vault(make_vault, sheetPrompt="/etc/x", tools=["../outside"])
+    probs = PK.problems(root)
+    assert "packs/prop/pack.json: sheetPrompt /etc/x must be a path inside the vault" in probs
+    assert "packs/prop/pack.json: tools ../outside must be a path inside the vault" in probs

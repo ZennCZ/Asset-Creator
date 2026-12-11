@@ -18,6 +18,26 @@ INPUTS = ("text", "picture")
 PROGRAMS = ("blender", "node", "codex", "rojo", "studio-mcp", "ffmpeg")
 MIN_TERMS = 15
 TERM_RE = re.compile(r"^###\s+(.+?)\s*$")
+TYPES = {**dict.fromkeys(("hubs", "styles", "inputs", "rubrics", "tools", "kit", "requires", "exports", "keywords"),
+                         "strs"),
+         **dict.fromkeys(("id", "title", "sheetPrompt", "builderBrief", "glossary", "gate", "gateOk",
+                          "rubricAddendum", "look"), "str"),
+         "build": "dict", "budgets": "dict", "bar": "num", "shipped": "bool"}
+TYPE_OK = {"strs": lambda v: isinstance(v, list) and all(isinstance(x, str) for x in v),
+           "str": lambda v: isinstance(v, str), "dict": lambda v: isinstance(v, dict),
+           "num": lambda v: isinstance(v, (int, float)) and not isinstance(v, bool),
+           "bool": lambda v: isinstance(v, bool)}
+TYPE_TEXT = {"strs": "a list of strings", "str": "a string", "dict": "an object", "num": "a number",
+             "bool": "true or false"}
+
+
+def _type_problems(rel: str, data: dict, keys: tuple[str, ...]) -> list[str]:
+    return [f"{rel}: {k} must be {TYPE_TEXT[TYPES[k]]}" for k in keys if not TYPE_OK[TYPES[k]](data[k])]
+
+
+def _inside(path: str) -> bool:
+    p = Path(path)
+    return bool(path) and not p.is_absolute() and ".." not in p.parts and not re.match(r"^[A-Za-z]:|^[\\/]", path)
 
 
 def _read(path: Path, root: Path) -> tuple[dict | None, str | None]:
@@ -77,6 +97,7 @@ def shipped(root: Path = ROOT) -> tuple[str, ...]:
 def _pack_problems(root: Path, pid: str, p: dict, styles: dict) -> list[str]:
     rel = f"packs/{pid}/pack.json"
     probs = [f"{rel}: missing '{k}'" for k in PACK_KEYS if k not in p]
+    probs = probs or _type_problems(rel, p, PACK_KEYS)
     if probs:
         return probs
     if p["id"] != pid:
@@ -90,12 +111,15 @@ def _pack_problems(root: Path, pid: str, p: dict, styles: dict) -> list[str]:
     probs += [f"{rel}: requires {r} is not one of {', '.join(PROGRAMS)}" for r in p["requires"] if r not in PROGRAMS]
     for key in ("sheetPrompt", "builderBrief"):
         path = root / p[key]
-        if not path.is_file():
+        if not _inside(p[key]):
+            probs.append(f"{rel}: {key} {p[key]} must be a path inside the vault")
+        elif not path.is_file():
             probs.append(f"{rel}: {key} {p[key]} does not exist")
         elif "<<KEYWORDS>>" not in path.read_text(encoding="utf-8"):
             probs.append(f"{p[key]}: no <<KEYWORDS>> slot")
     for key in ("rubrics", "tools", "kit"):
-        probs += [f"{rel}: {key} path {x} does not exist" for x in p[key] if not (root / x).exists()]
+        probs += [f"{rel}: {key} {x} must be a path inside the vault" for x in p[key] if not _inside(x)]
+        probs += [f"{rel}: {key} path {x} does not exist" for x in p[key] if _inside(x) and not (root / x).exists()]
     if p["shipped"] is True and len(terms := glossary_terms(root, p)) < MIN_TERMS:
         probs.append(f"packs/{pid}: shipped, but {p['glossary']} has {len(terms)} terms (min {MIN_TERMS})")
     return probs
@@ -104,13 +128,16 @@ def _pack_problems(root: Path, pid: str, p: dict, styles: dict) -> list[str]:
 def _style_problems(root: Path, sid: str, s: dict) -> list[str]:
     rel = f"core/styles/{sid}/style.json"
     probs = [f"{rel}: missing '{k}'" for k in STYLE_KEYS if k not in s]
+    probs = probs or _type_problems(rel, s, STYLE_KEYS)
     if probs:
         return probs
     if s["id"] != sid:
         probs.append(f"{rel}: id '{s['id']}' does not match its folder '{sid}'")
     if not s["keywords"]:
         probs.append(f"{rel}: keywords is empty")
-    if not (root / s["rubricAddendum"]).is_file():
+    if not _inside(s["rubricAddendum"]):
+        probs.append(f"{rel}: rubricAddendum {s['rubricAddendum']} must be a path inside the vault")
+    elif not (root / s["rubricAddendum"]).is_file():
         probs.append(f"{rel}: rubricAddendum {s['rubricAddendum']} does not exist")
     return probs
 

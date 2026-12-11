@@ -2,7 +2,8 @@
      replace every <<...>>. Keep the lines that start with PALETTE:, BONE TREE: and POSES: on one line each and in this
      format: tools/vault/biome_notes.py copies them into the animal's note. One sheet = one prompt file.
      The prompt is pasted into ChatGPT together with the template image (image 1); the optional Codex CLI path attaches
-     the same images itself. -->
+     the same images itself. TERMS: comma-separated game-industry terms from the Glossary; leave the line out if
+     empty. -->
 JOB: Generate exactly one image: the filled-in character sheet of the voxel animal below, landscape, in the layout of image 1. Answer with the image only.
 
 IMAGES: Image 1 is a blank character-sheet template on warm grid paper. Draw on it: keep every frame, panel title and the paper background, and put each drawing inside its own panel. If a second image is attached, it is a style reference only: take its voxel look (cube size, bevels, soft studio light, colour richness), never its layout and never its animals.
@@ -12,7 +13,6 @@ ANIMAL: <<Name>>, the <<rarity>> of the <<biome name>> biome: <<species or body 
 LOOK: a toy-like 3D figure built from small cubes with crisp edges and slightly bevelled corners, lit like a clean studio product shot. Big readable shapes and a <<friendly / proud / sleepy / mischievous …>> face. No smooth or rounded surfaces, no outlines, no painterly texture. <<one body-plan line, e.g. "four sturdy legs under a round body, the head about a third of the body length" / "an upright insect with four broad wings" / "a plump standing bird with folded wings">>
 
 TERMS: <<KEYWORDS>>
-<!-- comma-separated game-industry terms from the Glossary; leave the line out if empty -->
 
 PALETTE: <<#RRGGBB name>>, <<#RRGGBB name>>, <<#RRGGBB name>>, <<#RRGGBB name>>, <<#RRGGBB name>>, <<#RRGGBB name>>, <<#RRGGBB name>>, <<#RRGGBB name>>
 Exactly these 8 colours: three tones of the main colour first, then the accents. Paint one swatch per colour in MATERIAL COLORS and write its hex code under it.

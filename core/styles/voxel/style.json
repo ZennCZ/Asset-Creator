@@ -1,7 +1,7 @@
 {
  "id": "voxel",
  "title": "Voxel",
- "look": "LOOK: a toy-like 3D figure built from small cubes with crisp edges and slightly bevelled corners, lit like a clean studio product shot. Big readable shapes and a <<friendly / proud / sleepy / mischievous …>> face. No smooth or rounded surfaces, no outlines, no painterly texture. <<one body-plan line, e.g. \"four sturdy legs under a round body, the head about a third of the body length\" / \"an upright insect with four broad wings\" / \"a plump standing bird with folded wings\">>",
+ "look": "LOOK: a toy-like 3D figure built from small cubes with crisp edges and slightly bevelled corners, lit like a clean studio product shot. Big readable shapes. No smooth or rounded surfaces, no outlines, no painterly texture.",
  "keywords": [
   "voxel",
   "cube grid",
