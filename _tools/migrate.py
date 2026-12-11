@@ -8,8 +8,9 @@ from __future__ import annotations
 
 import argparse
 import json
-import shutil
+import os
 import sys
+import tempfile
 from datetime import date
 from pathlib import Path
 
@@ -60,7 +61,14 @@ def _fix_config(root: Path) -> None:
         return
     if isinstance(data, dict) and data.get("scoreLog") == "assets/scores.jsonl":
         data["scoreLog"] = "work/assets/scores.jsonl"
-        cfg.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+        fd, tmp = tempfile.mkstemp(prefix=".pipeline.config.", suffix=".tmp", dir=cfg.parent)
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as fh:
+                fh.write(json.dumps(data, indent=2) + "\n")
+            os.replace(tmp, cfg)
+        except BaseException:
+            Path(tmp).unlink(missing_ok=True)
+            raise
 
 
 def _log_path(root: Path) -> Path:
@@ -80,16 +88,27 @@ def apply(root: Path = ROOT) -> list[tuple[str, str, str]]:
     if not any(s[0] == "move" for s in steps):
         return steps
     before = tally(root)
-    for status, src, dst in steps:
-        if status == "move":
-            (root / dst).parent.mkdir(parents=True, exist_ok=True)
-            shutil.move(str(root / src), str(root / dst))
-    _fix_config(root)
-    after = tally(root)
-    log = {"date": date.today().isoformat(), "moves": [list(s) for s in steps],
-           "files": [before[0], after[0]], "bytes": [before[1], after[1]]}
-    (root / "work").mkdir(exist_ok=True)
-    _log_path(root).write_text(json.dumps(log, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    done: list[tuple[str, str, str]] = []
+    error = None
+    try:
+        for step in steps:
+            status, src, dst = step
+            if status == "move":
+                (root / dst).parent.mkdir(parents=True, exist_ok=True)
+                os.rename(root / src, root / dst)  # same filesystem only: no copy+delete fallback
+            done.append(step)
+        _fix_config(root)
+    except BaseException as exc:
+        error = f"{type(exc).__name__}: {exc}"
+        raise
+    finally:
+        after = tally(root)
+        log = {"date": date.today().isoformat(), "moves": [list(s) for s in done if s[0] == "move"],
+               "plan": [list(s) for s in steps], "files": [before[0], after[0]], "bytes": [before[1], after[1]]}
+        if error:
+            log["error"] = error
+        (root / "work").mkdir(exist_ok=True)
+        _log_path(root).write_text(json.dumps(log, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return steps
 
 
