@@ -10,7 +10,7 @@ updated: 2026-12-11
 > Run this when `work/profile.json` is missing. Ask ONE question at a time, in the user's language, multiple choice with the recommended option first; every question may be skipped (keep the default). After each answer run the command shown, then write one row to `work/Decisions.md` with the user's words.
 
 ## Before the first question
-Run `python3 _tools/index.py` first: a fresh copy of the vault has no `ROUTER.md` (it is generated, not shipped). Say in two sentences what the vault does and that the setup takes about 5 minutes. Run `python3 _tools/vault_profile.py --init`.
+Run `python3 _tools/vault_profile.py --init` first (it creates `work/` with the starter notes), then `python3 _tools/index.py`: a fresh copy of the vault has no `ROUTER.md` (it is generated, not shipped). Say in two sentences what the vault does and that the setup takes about 5 minutes.
 
 ## Questions
 A command that starts with `--set` runs as `python3 _tools/vault_profile.py --set …`; the others are shown in full. The ids in `code` are the values the tools accept.
