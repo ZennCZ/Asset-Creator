@@ -16,6 +16,6 @@
 1. Open ChatGPT (chatgpt.com or the app; a plan with image generation) and start a new chat.
 2. Attach image 1 (and image 2), paste the prompt, send.
 3. Download the PNG.
-4. Save it as `assets/sheets/<<slug>>/<<Id>>.png`, or send it back here. I copy it from the pasted image's path if the chat shows one; otherwise tell me where you saved it (for example Downloads).
+4. Save it as `work/assets/sheets/<<slug>>/<<Id>>.png`, or send it back here. I copy it from the pasted image's path if the chat shows one; otherwise tell me where you saved it (for example Downloads).
 
 For fixes I write a short "change ONLY ..., keep everything else" prompt; send it in the same ChatGPT chat and keep the old image as `<<Id>>_v1.png`.

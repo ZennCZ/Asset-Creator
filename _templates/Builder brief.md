@@ -1,27 +1,27 @@
-<!-- Builder brief. Copy this file to biomes/<Biome>/BRIEF_animal.md, replace every <<...>> and fill one table row per
+<!-- Builder brief. Copy this file to work/biomes/<Biome>/BRIEF_animal.md, replace every <<...>> and fill one table row per
      animal at the end. Builders read that copy (see _templates/Builder dispatch.md); this template stays unchanged. -->
 # Brief: one voxel animal of the <<biome name>> biome
 
 Vault root: `<<absolute path of the vault>>` (quote every path). Your animal `<Id>` is named in the task message.
-Produce in `assets/animals/<Id>/` a finished voxel model with atlas pages, all six clips, the mutation atlases (Golden,
-Crystal, Tint, Spectral) and the icons, matching its APPROVED sheet `assets/sheets/<<slug>>/<Id>.png`.
+Produce in `work/assets/animals/<Id>/` a finished voxel model with atlas pages, all six clips, the mutation atlases (Golden,
+Crystal, Tint, Spectral) and the icons, matching its APPROVED sheet `work/assets/sheets/<<slug>>/<Id>.png`.
 **Target: about 30 minutes of work.** Quality bar: three blind raters, median >= 8.5 for the model and for the animation.
-FILES ONLY: no upload, no Roblox Studio, no git, no edits outside `assets/animals/<Id>/`. Write scratch files in your
+FILES ONLY: no upload, no Roblox Studio, no git, no edits outside `work/assets/animals/<Id>/`. Write scratch files in your
 scratchpad and copy finished files into the animal folder in one step (a file that appears and vanishes there can
 crash a running `rojo serve`). <<0-4>> other builders work on other animals at the same time.
 
 ## Start (in this order)
-1. `python3 tools/review/timing.py start "assets/animals/<Id>"`
+1. `python3 tools/review/timing.py start "work/assets/animals/<Id>"`
 2. Read `tools/voxel/ARCHETYPES.md` (which archetype to copy, voxlib in brief, known mistakes). Read the voxlib or
    clipcheck sources only when ARCHETYPES.md does not answer your question.
-3. Copy the archetype of your row: `mkdir -p "assets/animals/<Id>" && cp -R examples/archetypes/<Archetype>/. "assets/animals/<Id>/"`
+3. Copy the archetype of your row: `mkdir -p "work/assets/animals/<Id>" && cp -R examples/archetypes/<Archetype>/. "work/assets/animals/<Id>/"`
    (0.1.0 ships no quadruped example yet: start from the quadruped row of `tools/voxel/ARCHETYPES.md`). In `spec_gen.py` set `"id"`, the `"sheet"` path and
    the rules of "spec.json" below, then replace the body-part builders.
-4. Sheet: `assets/sheets/<<slug>>/<Id>.png`, prompt `assets/sheets/<<slug>>/prompts/<NN>_<Id>.md` (PALETTE = palette,
-   PARTS = bones, BONE TREE = parents, POSES = clip ideas). Data: `biomes/<<Biome>>/animals.json` (exact bone names,
+4. Sheet: `work/assets/sheets/<<slug>>/<Id>.png`, prompt `work/assets/sheets/<<slug>>/prompts/<NN>_<Id>.md` (PALETTE = palette,
+   PARTS = bones, BONE TREE = parents, POSES = clip ideas). Data: `work/biomes/<<Biome>>/animals.json` (exact bone names,
    size, neon, glass, fx with the bone each effect sits on). Character: `20 Animals/<<biome name>>/<Name>.md`.
 5. After the first build (`rig.json` exists) copy your clip template: `tools/anim/templates/<template>.py` ->
-   `assets/animals/<Id>/anims.py`, set `ID`, `SIZE` (your row) and `FX`.
+   `work/assets/animals/<Id>/anims.py`, set `ID`, `SIZE` (your row) and `FX`.
 
 ## Look and tone
 - <<the biome's tone in one line, e.g. "misty dawn marsh: cosy, curious, a little mysterious; the Legendary gently majestic">>.
@@ -68,12 +68,12 @@ Required: `"id"`, `"grid": 0.1`, `"pixelsPerCell": 12`, `"maxAtlas": 1024`, `"pa
   families plus accents.
 
 ## Gate (run at the end; fix and re-run until FINISH OK)
-1. `python3 tools/anim/finish.py "assets/animals/<Id>" --fast` while tuning; motioncheck must say CLEAN for all six.
-2. `python3 tools/anim/finish.py "assets/animals/<Id>"` once (adds icons, preview strips, big sheets).
+1. `python3 tools/anim/finish.py "work/assets/animals/<Id>" --fast` while tuning; motioncheck must say CLEAN for all six.
+2. `python3 tools/anim/finish.py "work/assets/animals/<Id>"` once (adds icons, preview strips, big sheets).
 3. Look at `review_vs_sheet.png`, `icon*.png` and `anims/preview/*_big.png` yourself. Fix what clearly does not match
    the sheet (silhouette, colours, signature detail) before reporting.
-4. `python3 tools/review/make_review_pack.py "assets/animals/<Id>" --round 1 --tone "<<the biome's tone>>"`
-5. `python3 tools/review/timing.py stop "assets/animals/<Id>"`
+4. `python3 tools/review/make_review_pack.py "work/assets/animals/<Id>" --round 1 --tone "<<the biome's tone>>"`
+5. `python3 tools/review/timing.py stop "work/assets/animals/<Id>"`
 A fix round later: `timing.py start`, fix, full `finish.py`, `make_review_pack.py --round <N>`, `timing.py stop`.
 
 ## Report back (short, plain text)

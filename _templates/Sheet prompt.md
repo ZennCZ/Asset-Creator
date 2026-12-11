@@ -1,4 +1,4 @@
-<!-- Sheet prompt skeleton. Copy everything after this comment into assets/sheets/<slug>/prompts/<NN>_<Id>.md and
+<!-- Sheet prompt skeleton. Copy everything after this comment into work/assets/sheets/<slug>/prompts/<NN>_<Id>.md and
      replace every <<...>>. Keep the lines that start with PALETTE:, BONE TREE: and POSES: on one line each and in this
      format: tools/vault/biome_notes.py copies them into the animal's note. One sheet = one prompt file.
      The prompt is pasted into ChatGPT together with the template image (image 1); the optional Codex CLI path attaches

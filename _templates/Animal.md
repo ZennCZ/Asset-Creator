@@ -20,8 +20,8 @@ rig:
 - **Tone:** cute, funny, majestic, sleepy, naughty, wise… Scary only where the biome really wants it.
 
 ## Sheet
-- Prompt: `assets/sheets/<biome>/prompts/<Id>.md`
-- Sheet: `assets/sheets/<biome>/<Id>.png`, approved by the user on YYYY-MM-DD at N studs.
+- Prompt: `work/assets/sheets/<biome>/prompts/<Id>.md`
+- Sheet: `work/assets/sheets/<biome>/<Id>.png`, approved by the user on YYYY-MM-DD at N studs.
 
 ## Build
 | Step | Review median | Rounds | Time |
@@ -31,7 +31,7 @@ rig:
 | VFX | | | |
 
 ## Roblox
-Asset ids live in `assets/ledger.json` under `animals/<Id>/…`.
+Asset ids live in `work/assets/ledger.json` under `animals/<Id>/…`.
 
 ## Checklist
 - [ ] Sheet and size approved by the user
