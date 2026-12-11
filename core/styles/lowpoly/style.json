@@ -1,0 +1,33 @@
+{
+ "id": "lowpoly",
+ "title": "Low-poly stylised",
+ "look": "LOOK: a low-poly stylised 3D game asset: clean faceted planes, readable silhouette, chunky proportions, soft bevelled edges that catch the light, flat or gently graded colours from a small palette, soft studio lighting, no texture noise, no outlines.",
+ "keywords": [
+  "low-poly",
+  "stylised",
+  "faceted shading",
+  "readable silhouette",
+  "bevelled edges",
+  "gradient atlas",
+  "flat colour palette",
+  "game-ready",
+  "clean topology",
+  "mobile-friendly"
+ ],
+ "build": {
+  "prop": "sculta-blender",
+  "animal": null,
+  "map": "mapkit-stylised"
+ },
+ "budgets": {
+  "prop": {
+   "tris": [
+    150,
+    3000
+   ],
+   "textures": 1,
+   "textureSize": 512
+  }
+ },
+ "rubricAddendum": "core/styles/lowpoly/Rubric addendum – Low-poly.md"
+}

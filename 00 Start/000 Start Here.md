@@ -43,7 +43,7 @@ The finished animals are listed in [[Start – Animals]].
 |---|---|---|
 | `CLAUDE.md`, `AGENTS.md` | the entry for Claude and the hard rules for any AI | yes |
 | `00 Start/` | Start Here, [[Interview]], [[First asset – step by step]], [[Publishing setup]], [[Research loop]] | yes |
-| `core/` | stage hubs shared by all asset types (Grading, Exports, Roblox, Skills and Tools), [[Lessons]], [[Symptoms]] | yes |
+| `core/` | stage hubs shared by all asset types (Grading, Exports, Roblox, Skills and Tools), the looks in `core/styles/` ([[Start – Styles]]), [[Lessons]], [[Symptoms]] | yes |
 | `packs/animal/` | the animal stages 01–06 and `pack.json`; only packs enabled in `work/profile.json` are indexed | yes |
 | `work/` | your work: `profile.json`, `pipeline.config.json`, Decisions, Open Questions, My Lessons, My Symptoms, `journal/`, `notes/`, `assets/`, `biomes/`, `exports/`, `handoff.md` | **never** |
 | `tools/`, `_tools/` | the tools; `_tools/setup.py` checks the machine, `_tools/vault_profile.py` writes the profile | yes |
@@ -76,7 +76,7 @@ For the Claude Pro plan, or whenever the usage limit is tight. The plan you name
 
 ## Stages
 - [[Start – Character and Story]] · [[Start – References and Sheets]] · [[Start – Voxel Model]] · [[Start – Mutations]] · [[Start – Animation]]
-- [[Start – VFX]] · [[Start – Grading]] · [[Start – Exports]] · [[Start – Roblox]] · [[Start – Skills and Tools]] · [[Start – Animals]]
+- [[Start – VFX]] · [[Start – Grading]] · [[Start – Exports]] · [[Start – Roblox]] · [[Start – Skills and Tools]] · [[Start – Animals]] · [[Start – Styles]]
 
 ## Rules and memory
 - [[AGENTS]] · [[Decisions]] · [[Lessons]] · [[Symptoms]] · [[My Lessons]] · [[My Symptoms]] · [[Open Questions]]

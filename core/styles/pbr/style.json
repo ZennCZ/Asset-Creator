@@ -1,0 +1,35 @@
+{
+ "id": "pbr",
+ "title": "Realistic PBR",
+ "look": "LOOK: a realistic PBR game asset (metal / roughness workflow): believable materials with wear on the edges, correct scale details, baked normal detail, tileable or unique textures at consistent texel density, neutral studio HDRI lighting, no stylised outlines.",
+ "keywords": [
+  "PBR",
+  "metal/roughness",
+  "albedo",
+  "normal map",
+  "roughness map",
+  "ambient occlusion",
+  "edge wear",
+  "texel density",
+  "UV unwrap",
+  "baked detail",
+  "game-ready",
+  "SurfaceAppearance"
+ ],
+ "build": {
+  "prop": "blender-pbr",
+  "animal": null,
+  "map": "mapkit-realistic"
+ },
+ "budgets": {
+  "prop": {
+   "tris": [
+    500,
+    10000
+   ],
+   "textures": 4,
+   "textureSize": 1024
+  }
+ },
+ "rubricAddendum": "core/styles/pbr/Rubric addendum – PBR.md"
+}
