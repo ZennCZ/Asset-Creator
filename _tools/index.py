@@ -12,6 +12,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import vaultlib as V  # noqa: E402
+import packs as PK  # noqa: E402
 
 REQUIRED = ("stage", "summary", "updated")
 NO_ORPHAN_CHECK = ("work/journal/", "99 Archive/")
@@ -90,6 +91,7 @@ def check(notes: list[V.Note], root: Path) -> list[str]:
         parts = n.rel.split("/")
         if len(parts) > 1 and not n.rel.startswith(NO_ORPHAN_CHECK) and inbound[n.title] == 0:
             problems.append(f"{n.rel}: orphan, no note links to it (link it from its stage hub)")
+    problems += PK.problems(root)
     return problems
 
 

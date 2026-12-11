@@ -95,3 +95,9 @@ def test_router_skips_disabled_pack_but_check_sees_it(make_vault, capsys):
     capsys.readouterr()
     assert index.main(["--check"], root=root) == 1
     assert "packs/prop/01 P/Start – P.md: broken link [[Nowhere]]" in capsys.readouterr().out
+
+
+def test_check_reports_pack_problems(make_vault, capsys):
+    root = make_vault({"packs/prop/pack.json": "{oops"})
+    assert index.main(["--check"], root=root) == 1
+    assert "packs/prop/pack.json: not valid JSON" in capsys.readouterr().out

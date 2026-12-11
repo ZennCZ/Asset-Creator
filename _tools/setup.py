@@ -27,6 +27,9 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools" / "common"))
 import config as CFG  # noqa: E402
 
+sys.path.insert(0, str(ROOT / "_tools"))
+import packs as PK  # noqa: E402
+
 WORK = CFG.WORK
 
 MAC, WIN = platform.system() == "Darwin", platform.system() == "Windows"
@@ -180,6 +183,29 @@ def check_codex():
     return "OK", "Codex CLI", "found and logged in"
 
 
+def _pack_requires() -> set[str]:
+    """Programs the enabled packs need (all packs when there is no readable profile)."""
+    try:
+        enabled = json.loads((WORK / "profile.json").read_text(encoding="utf-8")).get("packs")
+    except (OSError, ValueError, AttributeError):
+        enabled = None
+    out = set()
+    for pid, p in PK.load_packs(ROOT).items():
+        if enabled is None or pid in enabled:
+            out |= set(p.get("requires", []))
+    return out
+
+
+def check_node():
+    exe = shutil.which("npx")
+    if exe:
+        return "OK", "Node (npx)", exe
+    if "node" in _pack_requires():
+        return "YOU", "Node (npx)", ("missing: the prop pack runs Sculta with npx for low-poly props -> install "
+                                     "Node.js LTS from https://nodejs.org (without it the Blender-only route is used)")
+    return "OPT", "Node (npx)", "not needed by the enabled packs"
+
+
 def check_generated_images():
     folder = CFG.codex_images()
     if folder.exists():
@@ -293,7 +319,7 @@ def publish_report() -> list[tuple[str, str, str]]:
     return rows
 
 
-CHECKS = (check_python, check_packages, check_uv, check_ffmpeg, check_zstd, check_blender, check_codex, check_generated_images,
+CHECKS = (check_python, check_packages, check_uv, check_ffmpeg, check_zstd, check_blender, check_codex, check_node, check_generated_images,
           check_rojo, check_superpowers, check_studio_mcp, check_blender_mcp, check_api_key, check_creator, check_rubrics, check_ledger)
 
 

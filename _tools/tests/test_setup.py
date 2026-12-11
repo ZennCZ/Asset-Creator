@@ -438,3 +438,17 @@ def test_creator_refuses_bad_values(tmp_path, monkeypatch):
     assert S.main(["--creator", "userId=abc"]) == 1
     assert S.main(["--creator", "owner=12"]) == 1
     assert not cfg.exists() or json.loads(cfg.read_text(encoding="utf-8"))["robloxCreator"] == {"userId": ""}
+
+
+def test_node_needed_only_for_packs_that_require_it(monkeypatch):
+    monkeypatch.setattr(S.shutil, "which", lambda name: None)
+    monkeypatch.setattr(S, "_pack_requires", lambda: {"blender"})
+    assert S.check_node()[0] == "OPT"
+    monkeypatch.setattr(S, "_pack_requires", lambda: {"blender", "node"})
+    status, _, text = S.check_node()
+    assert status == "YOU" and "nodejs.org" in text
+
+
+def test_node_found(monkeypatch):
+    monkeypatch.setattr(S.shutil, "which", lambda name: "/usr/local/bin/npx")
+    assert S.check_node()[0] == "OK"
