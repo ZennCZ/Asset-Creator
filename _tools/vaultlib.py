@@ -155,6 +155,8 @@ def iter_notes(root: Path = ROOT, all_packs: bool = False) -> list[Note]:
             continue
         if len(rel.parts) == 1 and rel.name in EXEMPT:
             continue
+        if rel.parts == ("work", "handoff.md"):  # transient session handoff, not a note
+            continue
         if on is not None and len(rel.parts) > 2 and rel.parts[0] == "packs" and rel.parts[1] not in on:
             continue
         out.append(read_note(path, root))
