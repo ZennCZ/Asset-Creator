@@ -1,27 +1,29 @@
 ---
 tags: [hub, start, setup, pro-mode]
-stage: root
-summary: What this vault is, how to set it up in ten minutes, how to build the first animal and how to work on the Claude Pro plan.
-updated: 2026-12-01
+stage: 00 Start
+summary: What the Asset Creator vault is, how the first run works and where everything lives.
+updated: 2026-12-11
 ---
 # 000 Start Here
 
 > [!tldr]
-> This vault is a complete pipeline for original voxel animals: character → concept sheet → voxel model → mutations → six smooth clips → effects → blind grading → exports → Roblox. Open the folder in Claude Code and say "Set up this vault"; then follow the stages 01–09 in order. On the Claude Pro plan, read [[#Pro mode]] first.
+> The Asset Creator vault turns an idea into an original game asset; the first pack makes voxel animals: character → concept sheet → voxel model → mutations → six smooth clips → effects → blind grading → exports → Roblox. Open the folder in Claude Code and say "Ahoj": the first run is a short [[Interview]], then [[First asset – step by step]]. Your own work lives in `work/` and vault updates never touch it.
 
 ## What you get
 - **Notes** (this folder, CC BY 4.0, except the free-pack examples and their images, see `LICENSE.md`): one hub per stage with Inputs → Outputs, Commands, Example images, Common mistakes and a Checklist, plus small notes for the details.
 - **Tools** (`tools/`, MIT): the voxel builder, the clip templates and gate, mutations, the review pack and median, exporters, the uploader and the Roblox installer with VoxelAnimalKit v1.1.
-- **Memory that grows:** [[Decisions]], [[Lessons]], [[Symptoms]], [[Open Questions]], `90 Journal/`. AI agents find their way with `ROUTER.md`, `_tools/find.py` and the rules in [[AGENTS]].
+- **Memory that grows:** [[Decisions]], [[Lessons]], [[Symptoms]], [[Open Questions]], `work/journal/`. AI agents find their way with `ROUTER.md`, `_tools/find.py` and the rules in [[AGENTS]].
 
-## Set up (about 10 minutes)
-1. Open this folder in Claude Code (and, if you like, in Obsidian: it is a vault).
-2. Say: **"Set up this vault"**. Claude runs `python3 _tools/setup.py`, asks before every install and shows you the steps only you can do (`YOU` lines), such as signing in to ChatGPT in your browser (sheets are drawn there by hand; Codex CLI is optional).
-3. Finish with `python3 _tools/setup.py --smoke`: it builds an archetype and runs every test. `ALL OK` means the tools work on your machine.
+## Set up (about 5 minutes)
+1. Open the folder in Claude Code (and, if you like, in Obsidian: it is a vault).
+2. Say "Ahoj" or "Set up this vault". Claude sees there is no `work/profile.json` and runs [[Interview]]: one question at a time, every one can be skipped.
+3. Then follow [[First asset – step by step]].
 
-Details and versions: [[Start – Skills and Tools]].
+Programs and versions: [[Start – Skills and Tools]]. Before you sell anything: [[Publishing setup]]. How research is done: [[Research loop]].
 
 ## Build your first animal
+The exact sentences for every step are in [[First asset – step by step]]; the stages behind them:
+
 | Stage | Done when |
 |---|---|
 | [[Start – Character and Story]] | five animals with name, nature, story, signature detail, size |
@@ -36,6 +38,17 @@ Details and versions: [[Start – Skills and Tools]].
 
 The finished animals are listed in [[Start – Animals]].
 
+## Folders
+| Path | Content | Changed by vault updates |
+|---|---|---|
+| `CLAUDE.md`, `AGENTS.md` | the entry for Claude and the hard rules for any AI | yes |
+| `00 Start/` | Start Here, [[Interview]], [[First asset – step by step]], [[Publishing setup]], [[Research loop]] | yes |
+| `core/` | stage hubs shared by all asset types (Grading, Exports, Roblox, Skills and Tools), [[Lessons]], [[Symptoms]] | yes |
+| `packs/animal/` | the animal stages 01–06 and `pack.json`; only packs enabled in `work/profile.json` are indexed | yes |
+| `work/` | your work: `profile.json`, `pipeline.config.json`, Decisions, Open Questions, My Lessons, My Symptoms, `journal/`, `notes/`, `assets/`, `biomes/`, `exports/`, `handoff.md` | **never** |
+| `tools/`, `_tools/` | the tools; `_tools/setup.py` checks the machine, `_tools/vault_profile.py` writes the profile | yes |
+| `examples/` | the archetypes | optional |
+
 ## How the work is run
 1. **Brainstorm** with `superpowers:brainstorming`, one question at a time → a short design note (spec).
 2. **Plan** with `superpowers:writing-plans`.
@@ -44,7 +57,7 @@ The finished animals are listed in [[Start – Animals]].
 5. Only the main session talks to Roblox Studio (one writer at a time).
 
 ## Pro mode
-For the Claude Pro plan, or whenever the usage limit is tight. Ask the user once which plan they use and write it to [[Decisions]].
+For the Claude Pro plan, or whenever the usage limit is tight. The plan you named in the interview sets this automatically (`work/profile.json` → `agents`).
 - **One animal at a time:** one builder, never five in parallel. Five to seven parallel builders used up a whole 5-hour window even on a larger plan [Measured].
 - **Raters on Sonnet**, as always: three short runs.
 - **The builder on Sonnet**, or on Opus when your plan offers it and the window has room [Unverified: which models a plan includes changes over time].
@@ -54,7 +67,7 @@ For the Claude Pro plan, or whenever the usage limit is tight. Ask the user once
   2. model and clips until `FINISH OK`;
   3. grading and at most two fix rounds;
   4. exports and Roblox.
-- **End every window with a Journal note** (`90 Journal/`, Worked / Failed / Decided / Next), so the next session resumes from the note, not from memory.
+- **End every window with a Journal note** (`work/journal/`, Worked / Failed / Decided / Next), so the next session resumes from the note, not from memory.
 - **Keep the main session lean:** search with `_tools/find.py`, read one section with `--read`, let the builder read the brief.
 - A builder needed 35–55 minutes per animal including fix rounds (median 46; the target is 30) [Measured]; plan about one window per stage group.
 
@@ -66,5 +79,5 @@ For the Claude Pro plan, or whenever the usage limit is tight. Ask the user once
 - [[Start – VFX]] · [[Start – Grading]] · [[Start – Exports]] · [[Start – Roblox]] · [[Start – Skills and Tools]] · [[Start – Animals]]
 
 ## Rules and memory
-- [[AGENTS]] · [[Decisions]] · [[Lessons]] · [[Symptoms]] · [[Open Questions]]
+- [[AGENTS]] · [[Decisions]] · [[Lessons]] · [[Symptoms]] · [[My Lessons]] · [[My Symptoms]] · [[Open Questions]]
 - Licences: `LICENSE.md` (code MIT, notes and images CC BY 4.0) · thanks: `CREDITS.md` · versions: `CHANGELOG.md`

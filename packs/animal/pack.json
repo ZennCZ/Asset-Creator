@@ -1,0 +1,5 @@
+{"id": "animal", "title": "Voxel animals", "shipped": true,
+ "hubs": ["Start – Character and Story", "Start – References and Sheets", "Start – Voxel Model",
+          "Start – Mutations", "Start – Animation", "Start – VFX"],
+ "tools": ["tools/voxel", "tools/anim", "tools/fx", "tools/sheets", "tools/roblox"],
+ "sheetPrompt": "_templates/Sheet prompt.md"}
