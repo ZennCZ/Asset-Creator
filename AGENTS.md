@@ -13,7 +13,7 @@ updated: 2026-12-11
 If `work/profile.json` is missing, run [[Interview]]. If `work/pipeline.config.json` is missing, `python3 _tools/setup.py` creates it; ask before installing anything; show `YOU` lines exactly as printed.
 
 ## Every session
-1. Read `ROUTER.md` (missing? run `python3 _tools/index.py`), the newest note in `work/journal/` and `work/handoff.md` if it exists.
+1. Run `python3 _tools/vault_profile.py --upgrade`, then read `ROUTER.md` (missing? run `python3 _tools/index.py`), the newest note in `work/journal/` and `work/handoff.md` if it exists.
 2. Find what you need: `python3 _tools/find.py "<task in plain words>"` prints the 3 best notes, tl;dr only. Read one section with `python3 _tools/find.py --read "<note>" "<heading>"`. Never read the whole vault.
 3. Before you build an asset, read its stage hub (`Start – <stage>`) top to bottom, including `Common mistakes` and `Checklist`.
 4. Check `work/Open Questions.md`. Do not decide what is still open there: ask the user.

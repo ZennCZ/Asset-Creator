@@ -6,6 +6,7 @@
     python3 _tools/vault_profile.py --show                      # print the profile
     python3 _tools/vault_profile.py --set plan=pro autonomy=standard packs=animal,prop
     python3 _tools/vault_profile.py --check                     # list problems, exit 1 when there are any
+    python3 _tools/vault_profile.py --upgrade                   # after a vault update: enable wanted packs that ship now
 
 Never put a secret here: the Open Cloud key stays in the key file named by work/pipeline.config.json.
 """
@@ -17,10 +18,11 @@ import json
 import sys
 from pathlib import Path
 
+import packs as PK  # same folder (_tools/), also on sys.path in the tests
+
 ROOT = Path(__file__).resolve().parents[1]
 STARTER_DIR = ROOT / "_templates" / "work"  # starter notes copied into a new work/ (never over existing files)
-SHIPPED_PACKS = ("animal",)
-KNOWN_PACKS = ("animal", "prop", "vfx", "anim", "map", "bundle", "script")
+KNOWN_PACKS = ("animal", "prop", "vfx", "anim", "map", "bundle", "script", "ugc")
 PLATFORMS = ("own-game", "creator-store", "itch", "builtbybit", "clearlydev", "payhip", "fab")
 CHOICES = {
     "experience": ("beginner", "some", "experienced"),
@@ -46,6 +48,22 @@ _DEFAULTS = {
     "publish": {"platforms": [], "accounts": {}, "assetPrivacy": "", "aiDataSharing": "off"},
     "goal": "", "packs": ["animal"], "wantedPacks": [],
 }
+
+
+def shipped_packs() -> tuple[str, ...]:
+    """Pack ids with "shipped": true in packs/*/pack.json of this vault (the vault's code, never the user's work)."""
+    return PK.shipped(ROOT) or ("animal",)
+
+
+def upgrade(data: dict) -> list[str]:
+    """Move wanted packs that this vault version now ships into packs; returns one note per moved pack."""
+    ship = shipped_packs()
+    wanted = list(data.get("wantedPacks", []))
+    moved = [p for p in wanted if p in ship]
+    packs = list(data.get("packs", []))
+    data["packs"] = packs + [p for p in moved if p not in packs]
+    data["wantedPacks"] = [p for p in wanted if p not in moved]
+    return [f"now enabled: {p} (was wanted)" for p in moved]
 
 
 def defaults() -> dict:
@@ -122,8 +140,9 @@ def set_value(data: dict, key: str, raw: str) -> list[str]:
         unknown = [p for p in value if p not in KNOWN_PACKS]
         if unknown:
             raise ValueError(f"packs: unknown {', '.join(unknown)}; known: {', '.join(KNOWN_PACKS)}")
-        later = [p for p in value if p not in SHIPPED_PACKS]
-        value = [p for p in value if p in SHIPPED_PACKS] or ["animal"]
+        ship = shipped_packs()
+        later = [p for p in value if p not in ship]
+        value = [p for p in value if p in ship] or ["animal"]
         if later:
             data["wantedPacks"] = sorted(set(data.get("wantedPacks", [])) | set(later))
             notes.append(f"not in this version yet, kept as wanted: {', '.join(later)}")
@@ -152,7 +171,8 @@ def check(data: dict) -> list[str]:
     packs = data.get("packs") or []
     if not packs:
         problems.append("packs: empty, at least 'animal'")
-    problems += [f"packs: {p} is not shipped in this version" for p in packs if p not in SHIPPED_PACKS]
+    ship = shipped_packs()
+    problems += [f"packs: {p} is not shipped in this version" for p in packs if p not in ship]
     problems += [f"publish.platforms: unknown {p}" for p in get(data, "publish.platforms") or []
                  if p not in PLATFORMS]
     return problems
@@ -164,6 +184,7 @@ def main(argv: list[str] | None = None, root: Path = ROOT) -> int:
     ap.add_argument("--show", action="store_true")
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--set", nargs="+", metavar="KEY=VALUE")
+    ap.add_argument("--upgrade", action="store_true")
     args = ap.parse_args(argv)
     data = load(root)
     if args.init and data is None:
@@ -186,6 +207,17 @@ def main(argv: list[str] | None = None, root: Path = ROOT) -> int:
                 print(f"refused: {err}")
                 return 1
         save(data, root)
+    if args.upgrade:
+        if data is None:
+            print("No profile yet: run the interview.")
+        else:
+            notes = upgrade(data)
+            for note in notes:
+                print(note)
+            if notes:
+                save(data, root)
+            else:
+                print("packs up to date")
     if args.show:
         print(json.dumps(data, indent=2, ensure_ascii=False) if data else "No profile yet: run the interview.")
     if args.check:

@@ -3,7 +3,7 @@
 1. Read `AGENTS.md` (hard rules), then `work/profile.json`.
 2. **No `work/profile.json`?** This is the first run: follow `00 Start/Interview.md` before anything else.
    **An old layout** (`assets/` or `biomes/` at the root)? Run `python3 _tools/migrate.py` (dry run) and ask the user.
-3. Then `ROUTER.md` (missing in a fresh copy: run `python3 _tools/index.py`) and the newest note in `work/journal/`,
+3. Run `python3 _tools/vault_profile.py --upgrade`, then `ROUTER.md` (missing in a fresh copy: run `python3 _tools/index.py`) and the newest note in `work/journal/`,
    and `work/handoff.md` if it exists.
 4. Answer in the user's language. Follow the profile: `guidance` (steps = give the exact next sentence), `autonomy`,
    `agents` (models and how many builders at once), `gpt.mode`, `roblox.sync`.

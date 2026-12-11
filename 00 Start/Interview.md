@@ -34,7 +34,7 @@ A command that starts with `--set` runs as `python3 _tools/vault_profile.py --se
 - **Publishing chosen** (question 7): run `python3 _tools/setup.py --publish` and walk through [[Publishing setup]].
 - **Creator** (question 8): uploads read `"robloxCreator"` from `work/pipeline.config.json`: exactly one of `{"userId": "<number>"}` or `{"groupId": "<number>"}`, never both. `setup.py --creator` writes it (and creates the config from the example on a fresh vault). The user id is the number in the Roblox profile URL (`roblox.com/users/<number>/profile`), the group id the number in the group URL.
 - **API key** (question 8): never ask for it in chat. Show the user where to put it: the file named by `robloxApiKeyFile` in `work/pipeline.config.json`.
-- **Types not shipped yet** (question 9): `vault_profile.py` keeps them as `wantedPacks` and says so; tell the user they come with the next version.
+- **Types not shipped yet** (question 9): `vault_profile.py` keeps them as `wantedPacks` and says so; tell the user they come with a later version: after a vault update `python3 _tools/vault_profile.py --upgrade` enables the ones that ship now.
 
 ## Guidance level
 - `steps` (beginner, some): in every later stage, show the exact sentence to say next, from [[First asset – step by step]].
