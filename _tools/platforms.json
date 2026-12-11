@@ -1,0 +1,25 @@
+{
+  "checked": "2026-11-17",
+  "own-game": {"name": "Your own Roblox game", "leadDays": 0, "steps": []},
+  "creator-store": {"name": "Roblox Creator Store", "leadDays": 7, "steps": [
+    ["individual", "Sell from your own account (groups cannot sell on the Creator Store)."],
+    ["verify", "Verify your age or government ID in Roblox settings."],
+    ["2sv", "Turn on 2-Step Verification."],
+    ["stripe", "Connect Stripe in the Creator Hub seller settings (start a week early: the review takes up to 7 days)."],
+    ["privacy", "Decide Asset Privacy: Restricted for your own games, Open Use for meshes and images in a sold pack (Open Use cannot be undone)."],
+    ["aidata", "Turn AI data sharing OFF for paid assets."]]},
+  "itch": {"name": "itch.io", "leadDays": 5, "steps": [
+    ["email", "Verify your e-mail (itch.io blocks uploads until you do)."],
+    ["tax", "Fill in the tax questionnaire under Payouts (without it 30 % may be withheld)."],
+    ["review", "Publish the first page early: a new seller's first page waits for review for a few days."]]},
+  "builtbybit": {"name": "BuiltByBit", "leadDays": 7, "steps": [
+    ["account", "Create the seller account and the Tebex wallet (payouts need 18+ or a parent)."],
+    ["ai", "Read the AI rules: substantially AI-generated content is refused; describe your process honestly."]]},
+  "clearlydev": {"name": "ClearlyDev", "leadDays": 1, "steps": [
+    ["stripe", "Connect Stripe Express (13+)."]]},
+  "payhip": {"name": "Payhip", "leadDays": 1, "steps": [
+    ["processor", "Connect at least one payment processor (Stripe or PayPal)."]]},
+  "fab": {"name": "Fab (Epic)", "leadDays": 7, "steps": [
+    ["agreement", "Accept the Distribution Agreement and pass Trader Verification."],
+    ["ai", "Tag listings made with AI tools as 'Created with AI'."]]}
+}

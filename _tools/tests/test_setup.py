@@ -365,3 +365,34 @@ def test_old_root_config_alone_blocks_a_new_ledger(tmp_path, monkeypatch):
 
 def test_setup_uses_cfg_work():
     assert S.WORK == S.CFG.WORK
+
+
+def test_publish_report(tmp_path, monkeypatch):
+    import shutil
+    monkeypatch.setattr(S, "ROOT", tmp_path)
+    monkeypatch.setattr(S, "WORK", tmp_path / "work")
+    (tmp_path / "_tools").mkdir()
+    shutil.copy(Path(S.__file__).parent / "platforms.json", tmp_path / "_tools" / "platforms.json")
+    (tmp_path / "work").mkdir()
+    (tmp_path / "work" / "profile.json").write_text(json.dumps(
+        {"publish": {"platforms": ["itch"], "accounts": {"itch": {"email": "done"}}}}), encoding="utf-8")
+    rows = S.publish_report()
+    assert ("OK", "itch.io: email", "Verify your e-mail (itch.io blocks uploads until you do).") in rows
+    assert any(r[0] == "YOU" and r[1] == "itch.io: tax" for r in rows)
+
+
+def test_publish_report_unknown_platform(tmp_path, monkeypatch):
+    import shutil
+    monkeypatch.setattr(S, "ROOT", tmp_path)
+    monkeypatch.setattr(S, "WORK", tmp_path / "work")
+    (tmp_path / "_tools").mkdir()
+    shutil.copy(Path(S.__file__).parent / "platforms.json", tmp_path / "_tools" / "platforms.json")
+    (tmp_path / "work").mkdir()
+    (tmp_path / "work" / "profile.json").write_text(json.dumps({"publish": {"platforms": ["nope"]}}), encoding="utf-8")
+    assert S.publish_report()[0][0] == "FAIL"
+
+
+def test_publish_report_without_profile(tmp_path, monkeypatch):
+    monkeypatch.setattr(S, "ROOT", tmp_path)
+    monkeypatch.setattr(S, "WORK", tmp_path / "work")
+    assert S.publish_report()[0][0] == "YOU"

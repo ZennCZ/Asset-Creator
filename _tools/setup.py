@@ -2,6 +2,7 @@
 
     python3 _tools/setup.py           # check, create work/pipeline.config.json and work/assets/ledger.json, print the report
     python3 _tools/setup.py --smoke   # also build an archetype without renders and run the tests
+    python3 _tools/setup.py --publish # account checklist for the platforms chosen in work/profile.json
 
 Each line is OK (done), FIX (Claude runs the shown command after the user agrees), YOU (only the user can do it,
 show it as printed), OPT (optional or needed only later) or FAIL (a check or the smoke test broke: show the output,
@@ -252,6 +253,33 @@ def check_ledger():
     return "OK", "Asset ledger", "work/assets/ledger.json"
 
 
+def publish_report() -> list[tuple[str, str, str]]:
+    """Account steps for the platforms in work/profile.json; OK when marked done, else YOU (only the user can)."""
+    prof_file = WORK / "profile.json"
+    if not prof_file.is_file():
+        return [("YOU", "Publishing", "no work/profile.json yet: run the interview (00 Start/Interview.md)")]
+    try:
+        prof = json.loads(prof_file.read_text(encoding="utf-8"))
+    except ValueError as err:
+        return [("FAIL", "Publishing", f"work/profile.json is not valid JSON: {err}")]
+    prof = (prof.get("publish") if isinstance(prof, dict) else None) or {}
+    table = json.loads((ROOT / "_tools" / "platforms.json").read_text(encoding="utf-8"))
+    rows = []
+    for pid in prof.get("platforms", []):
+        info = table.get(pid)
+        if not isinstance(info, dict):
+            rows.append(("FAIL", f"Publishing: {pid}", "unknown platform in work/profile.json"))
+            continue
+        done = prof.get("accounts", {}).get(pid, {})
+        for step_id, text in info["steps"]:
+            status = "OK" if done.get(step_id) == "done" else "YOU"
+            rows.append((status, f"{info['name']}: {step_id}", text))
+    if not rows:
+        rows.append(("OK", "Publishing", "no public platform chosen"))
+    rows.append(("OK", "Publishing facts", f"checked {table['checked']}: re-check the official pages before launch"))
+    return rows
+
+
 CHECKS = (check_python, check_packages, check_uv, check_ffmpeg, check_zstd, check_blender, check_codex, check_generated_images,
           check_rojo, check_superpowers, check_studio_mcp, check_blender_mcp, check_api_key, check_creator, check_rubrics, check_ledger)
 
@@ -299,7 +327,14 @@ def _safe(check) -> tuple[str, str, str]:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Set up the Voxel Animal Pipeline vault.")
     ap.add_argument("--smoke", action="store_true", help="also build an archetype and run the tests")
+    ap.add_argument("--publish", action="store_true", help="account checklist for the chosen platforms")
     args = ap.parse_args(argv)
+    if args.publish:
+        rows = publish_report()
+        for r in rows:
+            print(line(*r))
+        print("Mark a step done: python3 _tools/vault_profile.py --set publish.accounts.<platform>.<step>=done")
+        return 0
     results = [_safe(check) for check in CHECKS]
     if args.smoke and exit_code(results) == 0:
         results.append(smoke())
