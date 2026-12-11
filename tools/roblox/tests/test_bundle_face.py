@@ -39,6 +39,7 @@ def animal(root: Path, expressions: bool) -> None:
 
 def test_bundle_without_expressions_has_no_face(tmp_path, monkeypatch):
     monkeypatch.setattr(BB, "ROOT", tmp_path)
+    monkeypatch.setattr(BB, "WORK", tmp_path)
     animal(tmp_path, False)
     b = BB.bundle(DATA, ANIMAL, {})
     assert "face" not in b and "expressions" not in b["rigData"]
@@ -46,6 +47,7 @@ def test_bundle_without_expressions_has_no_face(tmp_path, monkeypatch):
 
 def test_bundle_face_textures_and_decals(tmp_path, monkeypatch):
     monkeypatch.setattr(BB, "ROOT", tmp_path)
+    monkeypatch.setattr(BB, "WORK", tmp_path)
     animal(tmp_path, True)
     ledger = {"animals/Bat/face_Blink_Base": {"assetId": 11, "imageId": 21, "imageFor": 11},
               "animals/Bat/face_Blink_Golden": {"assetId": 12}}  # uploaded, image id not resolved yet

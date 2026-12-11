@@ -5,8 +5,8 @@
     python3 tools/roblox/biome_bundle.py <Biome> --only <AnimalId>  # only these (repeat)
     python3 tools/roblox/biome_bundle.py <Biome> --images '<json>'    # store image ids first
 
-Reads biomes/<Biome>/animals.json, assets/animals/<Id>/rig.json, anims/<Id>_<Clip>.rbxmx (six clips),
-anims.py NOMINAL and assets/ledger.json; writes biomes/<Biome>/<Id>.json. Every selected animal is
+Reads work/biomes/<Biome>/animals.json, work/assets/animals/<Id>/rig.json, anims/<Id>_<Clip>.rbxmx (six clips),
+anims.py NOMINAL and work/assets/ledger.json; writes work/biomes/<Biome>/<Id>.json. Every selected animal is
 validated first; nothing (ledger, bundles) is written when one fails.
 Studio reads it through Rojo: default.project.json maps biomes to
 ServerStorage.BiomePackTools.Bundles, and Rojo turns <Biome>/<Id>.json into a ModuleScript that returns the parsed
@@ -36,12 +36,16 @@ import tempfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-sys.dont_write_bytecode = True  # anims.py / gait.py / kfs.py are imported: no __pycache__ in assets/animals/<Id>/
+sys.dont_write_bytecode = True  # anims.py / gait.py / kfs.py are imported: no __pycache__ in work/assets/animals/<Id>/
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "common"))
+import config as CFG  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-BIOMES = ROOT / "biomes"
-LEDGER = ROOT / "assets" / "ledger.json"
+WORK = CFG.WORK
+BIOMES = WORK / "biomes"
+LEDGER = WORK / "assets" / "ledger.json"
 CLIPS = ("Idle", "Walk", "Run", "Eat", "Celebrate", "Spawn")
 VARIANTS = ("Base", "Golden", "Crystal", "Tint", "Spectral")
 FACE_VARIANTS = ("Base", "Golden", "Crystal", "Spectral")  # face expressions: no Tint (Rainbow keeps the default face)
@@ -130,7 +134,7 @@ def nominal(ident: str) -> tuple[float, float]:
     anim_tools = str(ROOT / "tools" / "anim")
     if anim_tools not in sys.path:
         sys.path.insert(0, anim_tools)
-    spec = importlib.util.spec_from_file_location(f"anims_{ident}", ROOT / "assets" / "animals" / ident / "anims.py")
+    spec = importlib.util.spec_from_file_location(f"anims_{ident}", WORK / "assets" / "animals" / ident / "anims.py")
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return round(float(mod.NOMINAL["Walk"]), 4), round(float(mod.NOMINAL["Run"]), 4)
@@ -154,7 +158,7 @@ def set_part_pages(rig: dict) -> int:
 
 def bundle(data: dict, a: dict, ledger: dict) -> dict:
     ident = a["id"]
-    d = ROOT / "assets" / "animals" / ident
+    d = WORK / "assets" / "animals" / ident
     clip_files = [d / "anims" / f"{ident}_{c}.rbxmx" for c in CLIPS]
     missing = [p for p in [d / "rig.json", d / "anims.py"] + clip_files if not p.is_file()]
     if missing:

@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """One command for an animal's whole gate; stops at the first failure.
 
-    python3 tools/anim/finish.py "assets/animals/<Id>"               # build kfs clipcheck motioncheck mutations icons preview bigsheet
-    python3 tools/anim/finish.py "assets/animals/<Id>" --fast        # without icons, preview, bigsheet (quick tuning loop)
-    python3 tools/anim/finish.py "assets/animals/<Id>" --from kfs    # start at a step
-    python3 tools/anim/finish.py "assets/animals/<Id>" --clips-only  # kfs clipcheck motioncheck preview bigsheet:
+    python3 tools/anim/finish.py "work/assets/animals/<Id>"               # build kfs clipcheck motioncheck mutations icons preview bigsheet
+    python3 tools/anim/finish.py "work/assets/animals/<Id>" --fast        # without icons, preview, bigsheet (quick tuning loop)
+    python3 tools/anim/finish.py "work/assets/animals/<Id>" --from kfs    # start at a step
+    python3 tools/anim/finish.py "work/assets/animals/<Id>" --clips-only  # kfs clipcheck motioncheck preview bigsheet:
                                                                      # re-tuning clips of a finished animal, never
                                                                      # build / mutations / icons (model files stay)
-    python3 tools/anim/finish.py "assets/animals/<Id>" --clips-only --fast   # kfs clipcheck motioncheck
+    python3 tools/anim/finish.py "work/assets/animals/<Id>" --clips-only --fast   # kfs clipcheck motioncheck
 
 Writes <animal>/finish.json ({step: {"ok", "seconds", "reason", "tail"}}, only the steps of this run) and prints one
 line per step, then FINISH OK or FINISH FAILED (exit code 1). A plan with nothing to run (--from icons --fast) or a

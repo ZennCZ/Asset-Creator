@@ -2,9 +2,9 @@
 """Showcase video of one animal for Discord or social posts: its clips back to back with short crossfades, one
 3/4 camera that follows the pose smoothly, a flat grey background, H.264 under a size limit (Discord without Nitro: 10 MB).
 
-    python3 tools/anim/showcase.py "assets/animals/<Id>"
-    python3 tools/anim/showcase.py "assets/animals/<Id>" --seq "Idle:4,Celebrate,Idle:1,Walk:2c,Run:3c,Idle:1.5"
-    python3 tools/anim/showcase.py "assets/animals/<Id>" --out "<file>.mp4" --max-mb 9.5 --fps 60 --size 1920x1080
+    python3 tools/anim/showcase.py "work/assets/animals/<Id>"
+    python3 tools/anim/showcase.py "work/assets/animals/<Id>" --seq "Idle:4,Celebrate,Idle:1,Walk:2c,Run:3c,Idle:1.5"
+    python3 tools/anim/showcase.py "work/assets/animals/<Id>" --out "<file>.mp4" --max-mb 9.5 --fps 60 --size 1920x1080
 
 --seq: comma-separated segments. "Clip" plays the clip once, "Clip:4" plays 4 seconds (a loop wraps, a one-shot holds
 its last pose), "Clip:2c" plays 2 cycles. Each segment fades in from the pose shown at its start over --fade seconds

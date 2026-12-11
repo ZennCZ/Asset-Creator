@@ -1,13 +1,13 @@
 """Template clips of a quadruped (calm and smooth like Deep Blue).
 
-Copy to assets/animals/<Id>/anims.py, set ID and SIZE (animals.json), then tune the numbers marked TUNE and replace the
+Copy to work/assets/animals/<Id>/anims.py, set ID and SIZE (animals.json), then tune the numbers marked TUNE and replace the
 Eat / Celebrate / Spawn beats with the animal's signature. Pivots come from rig.json next to this file, so it runs on
 any rig with Body, Head and LegFL / LegFR / LegBL / LegBR (optional Neck, EarL / EarR, Tail1..Tail3).
 Copy EMERGE into <Id>/clipcheck.json ("emerge": {"Spawn": <seconds>}): the Spawn starts below the ground on purpose.
 
-    python3 tools/anim/kfs.py "assets/animals/<Id>"          # -> anims/<Id>_<Clip>.rbxmx
-    python3 tools/anim/motioncheck.py "assets/animals/<Id>"  # CLEAN
-    python3 tools/anim/clipcheck.py "assets/animals/<Id>"    # CLEAN (paw slip, leg burial, paw sink)
+    python3 tools/anim/kfs.py "work/assets/animals/<Id>"          # -> anims/<Id>_<Clip>.rbxmx
+    python3 tools/anim/motioncheck.py "work/assets/animals/<Id>"  # CLEAN
+    python3 tools/anim/clipcheck.py "work/assets/animals/<Id>"    # CLEAN (paw slip, leg burial, paw sink)
 
 Legs: smooth.legs_from_rig takes the pivots from rig.json and each sole from the leg's lowest voxel row in spec.json
 next to this file (a thigh wider than the hoof no longer makes the paws hover); smooth.fit_gait = dict(...) with the

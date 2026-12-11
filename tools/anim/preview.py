@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Clip review: renders every clip of an animal (anims.py) as a frame strip PNG + mp4 for human review.
 
-    python3 tools/anim/preview.py assets/animals/<Id> [--fps 12]
+    python3 tools/anim/preview.py work/assets/animals/<Id> [--fps 12]
 
 Needs <Id>.blend from tools/voxel/build.py. Outputs <animal_dir>/anims/preview/<Clip>_strip.png and <Clip>.mp4.
 """

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Motion gate of a voxel animal: all six clips within motion_limits.json.
 
-    python3 tools/anim/motioncheck.py "assets/animals/<Id>" [--biome <Biome>] [--size 28 --rig quadruped] [--json out.json]
+    python3 tools/anim/motioncheck.py "work/assets/animals/<Id>" [--biome <Biome>] [--size 28 --rig quadruped] [--json out.json]
 
-Size and rig come from biomes/<Biome>/animals.json ("size", "rig"); --size /
+Size and rig come from work/biomes/<Biome>/animals.json ("size", "rig"); --size /
 --rig override them (animals outside the biome packs). Size class: S <= 22 studs, M <= 40, L above. Family: "flyer"
 rigs use limits.flyer, every other rig limits.land. Chains for the lag test come from <animal>/clipcheck.json
 "chains": [[parent, child], ...] (names that are not joints of the rig are an issue). Prints one line per clip, then
@@ -27,6 +27,10 @@ ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE))
 sys.dont_write_bytecode = True
 import motion  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "common"))
+import config as CFG  # noqa: E402
+
+WORK = CFG.WORK
 
 CLIPS = ("Idle", "Walk", "Run", "Eat", "Celebrate", "Spawn")
 LIMITS = json.loads((HERE / "motion_limits.json").read_text(encoding="utf-8"))
@@ -39,7 +43,7 @@ TRAVEL_DEG, TRAVEL_SHIFT = 5.0, 0.03  # one-shot motion minimum
 
 def animal_data(aid: str, biome: str | None = None) -> dict | None:
     pattern = f"{biome}/animals.json" if biome else "*/animals.json"
-    for f in sorted((ROOT / "biomes").glob(pattern)):
+    for f in sorted((WORK / "biomes").glob(pattern)):
         for a in json.loads(f.read_text(encoding="utf-8"))["animals"]:
             if a["id"] == aid:
                 return a
@@ -107,7 +111,7 @@ def run(animal: Path, size: float | None = None, rig: str | None = None, biome: 
     size = size if size is not None else data.get("size")
     rig = rig or data.get("rig")
     if size is None or rig is None:
-        raise SystemExit(f"{aid}: size / rig unknown (not in biomes/*/animals.json); pass --size and --rig")
+        raise SystemExit(f"{aid}: size / rig unknown (not in work/biomes/*/animals.json); pass --size and --rig")
     cls, fam = size_class(size), family(rig)
     cfg_path = animal / "clipcheck.json"
     cfg = json.loads(cfg_path.read_text(encoding="utf-8")) if cfg_path.exists() else {}

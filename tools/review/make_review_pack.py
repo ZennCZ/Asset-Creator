@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Prompt + evidence list for the 3 blind reviewers of one animal.
 
-    python3 tools/review/make_review_pack.py "assets/animals/<Id>" --round 1 --tone "dreamy morning glade, cute and playful; never scary"
-    python3 tools/review/make_review_pack.py "assets/animals/<Id>" --round 2 --vfx "<folder with Studio frames>"
-    python3 tools/review/make_review_pack.py "assets/animals/<Id>" --round v1 --kinds vfx --vfx "<folder with Studio frames>"
+    python3 tools/review/make_review_pack.py "work/assets/animals/<Id>" --round 1 --tone "dreamy morning glade, cute and playful; never scary"
+    python3 tools/review/make_review_pack.py "work/assets/animals/<Id>" --round 2 --vfx "<folder with Studio frames>"
+    python3 tools/review/make_review_pack.py "work/assets/animals/<Id>" --round v1 --kinds vfx --vfx "<folder with Studio frames>"
 
 Writes <animal>/review/round<N>/prompt.md and pack.json ({"kinds", ...}: review_median.py decides exactly these
 kinds). The main session sends prompt.md unchanged to 3 reviewers (Sonnet) in one message; each reviewer writes its

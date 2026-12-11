@@ -1,6 +1,6 @@
 """Template clips of a hovering flyer such as a butterfly.
 
-Copy to assets/animals/<Id>/anims.py, set ID and SIZE, tune the TUNE numbers and the signature beats. Pivots come from
+Copy to work/assets/animals/<Id>/anims.py, set ID and SIZE, tune the TUNE numbers and the signature beats. Pivots come from
 rig.json next to this file: Body, Head, wings named Wing* ending in L / R (WingFL / WingFR / WingBL / WingBR or
 WingL / WingR), optional Antenna* / Tail*. The left wing is the one whose name ends in "L" (-X); if a wing flaps the
 wrong way in the preview, flip FLAP_SIGN. Walk / Run are flight: one wing beat per cycle.
@@ -12,8 +12,8 @@ swings the wing root into the Head / Body, and about WING_MAX the closing wings 
 2026-11-24). Upright wings sit right behind the Head, so the Head looks around with a small yaw and a tilt (LOOK_YAW /
 LOOK_TILT) and never pitches far back: its back corners would swing into the wings.
 
-    python3 tools/anim/kfs.py "assets/animals/<Id>" && python3 tools/anim/motioncheck.py "assets/animals/<Id>"
-    python3 tools/anim/clipcheck.py "assets/animals/<Id>"    # CLEAN (no wing / Head / Body intersections)
+    python3 tools/anim/kfs.py "work/assets/animals/<Id>" && python3 tools/anim/motioncheck.py "work/assets/animals/<Id>"
+    python3 tools/anim/clipcheck.py "work/assets/animals/<Id>"    # CLEAN (no wing / Head / Body intersections)
 """
 import json
 from pathlib import Path

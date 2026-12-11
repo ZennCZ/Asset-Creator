@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """How long one animal took to build (target <= 30 min).
 
-    python3 tools/review/timing.py start "assets/animals/<Id>"
-    python3 tools/review/timing.py stop "assets/animals/<Id>"
-    python3 tools/review/timing.py report "assets/animals/<Id>" ["assets/animals/<Id2>" ...]
+    python3 tools/review/timing.py start "work/assets/animals/<Id>"
+    python3 tools/review/timing.py stop "work/assets/animals/<Id>"
+    python3 tools/review/timing.py report "work/assets/animals/<Id>" ["work/assets/animals/<Id2>" ...]
 
 start / stop append {"event", "time"} to <animal>/timing.jsonl; minutes() sums every start -> stop span
 (waiting between rounds with no builder running is not counted when the builder logs stop / start around it).

@@ -1,6 +1,6 @@
 """Engine export, animation side (pure Python, no bpy; Blender imports it too).
 
-1. Reads the clip files assets/animals/<Id>/anims/<Id>_<Clip>.rbxmx (Roblox KeyframeSequence XML) and samples
+1. Reads the clip files work/assets/animals/<Id>/anims/<Id>_<Clip>.rbxmx (Roblox KeyframeSequence XML) and samples
    them the way the Roblox Animator does (engine-verified easing table):
      - each joint interpolates on its own between the keys that carry it; the easing of the key at the START of
        a segment shapes the segment k -> k+1; poses with Weight 0 (the Root container) are ignored;
@@ -17,12 +17,18 @@ import json
 import math
 import os
 import re
+import sys
 import xml.etree.ElementTree as ET
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "common"))
+import config as CFG  # noqa: E402
 
 TAU = math.pi * 2
 HERE = os.path.dirname(os.path.abspath(__file__))
 PROJECT = os.path.normpath(os.path.join(HERE, "..", ".."))
-ANIMALS = os.path.join(PROJECT, "assets", "animals")
+WORK = CFG.WORK
+ANIMALS = str(WORK / "assets" / "animals")
 
 FPS = 30
 CLIPS_PROC = ("Idle", "Walk", "Run")

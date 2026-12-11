@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Median of the 3 blind reviews of one animal and round: totals, pass / fail, fix brief, ledger lines.
 
-    python3 tools/review/review_median.py "assets/animals/<Id>" --round 1
-    python3 tools/review/review_median.py "assets/animals/<Id>" --round v1        # effects round (--kinds vfx)
-    python3 tools/review/review_median.py "assets/animals/<Id>" --round 2 --log "<biome> blind median of 3"
+    python3 tools/review/review_median.py "work/assets/animals/<Id>" --round 1
+    python3 tools/review/review_median.py "work/assets/animals/<Id>" --round v1        # effects round (--kinds vfx)
+    python3 tools/review/review_median.py "work/assets/animals/<Id>" --round 2 --log "<biome> blind median of 3"
 
 Reads <animal>/review/round<N>/r<k>.json (exactly 3; each {"reviewer", "model": {crit: 0|1|2}, "animation": {...},
 optional "vfx": {...}, "notes": {crit: one line}}). The round name may be a number or a name such as v1.
@@ -15,7 +15,7 @@ Total = 10 * sum(w * p / 2) / sum(w), computed exactly; pass = exact total >= 8.
 shown total is truncated to 0.1. A pack written with make_review_pack.py --force (pack.json "forced": true) is
 decided as usual but marked: FORCED PACK and its gate problems in stdout, "forced": true in every type of
 median.json and in the ledger lines. Writes round<N>/median.json and fix.md (the three weakest weighted criteria of
-every failing type with the reviewers' notes). --log appends one line per type to assets/scores.jsonl (first
+every failing type with the reviewers' notes). --log appends one line per type to work/assets/scores.jsonl (first
 score = the first round of the same series, e.g. round1 or roundv1; final = this round): only for an animal's
 final decision. Exit code 0 only when every decided type passes.
 """

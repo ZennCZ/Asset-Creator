@@ -7,12 +7,12 @@ assets, ledger-safe.
 
 GATE: run with --restricted-confirmed only after the owner confirmed in chat that Creator Dashboard -> Settings ->
 Advanced -> "Restrict assets on creation" is ON (Open Use cannot be undone); without it nothing is uploaded.
-Pack: the biome whose biomes/<Biome>/animals.json lists the animal (its "biome");
+Pack: the biome whose work/biomes/<Biome>/animals.json lists the animal (its "biome");
 an id listed in no animals.json stops the run. The ledger "pack" and "source" follow that biome per animal.
-Files (assets/animals/<Id>/): <Id>.fbx (Model), atlas[_<Variant>][_p<k>].png for Base / Golden / Crystal / Tint /
+Files (work/assets/animals/<Id>/): <Id>.fbx (Model), atlas[_<Variant>][_p<k>].png for Base / Golden / Crystal / Tint /
 Spectral on every atlas page (Decal; the page count comes from rig.json "atlases"), icon.png (Decal). Never the clips
 (not uploaded), never the masks (atlas_keep*), never the mutation icons. --only model limits the animals to the mesh.
---fx <Biome> (with animal ids or alone): every assets/fx/<slug>/*.png (slug from biomes/<Biome>/pack.json) as a
+--fx <Biome> (with animal ids or alone): every work/assets/fx/<slug>/*.png (slug from work/biomes/<Biome>/pack.json) as a
 Decal, ledger key fx/<Biome>/<file name without .png>, pack <Biome>; they follow the same checks as the icon.
 Face expressions (rig.json "expressions", 2026-12-02): every non-default expression's face_<Name>.png (Base) and
 face_<Name>_<Variant>.png for Golden / Crystal / Spectral (Decal, like an atlas page; no Tint: Rainbow keeps the default
@@ -20,7 +20,7 @@ face), ledger key animals/<Id>/face_<Name>_<Variant>. Animals without "expressio
 Ledger keys: animals/<Id>/model, animals/<Id>/atlas_<Variant>[_p<k>], animals/<Id>/face_<Name>_<Variant>,
 animals/<Id>/icon, fx/<Biome>/<stem> (+ sha1, pack, privacy). A file whose sha1 matches its ledger entry is skipped. Every selected file is checked before the first upload: when
 one is missing (or a page is wrong), nothing is uploaded. Uploads run one after another; each result is written into
-assets/ledger.json at once through a temp file + os.replace; a re-upload keeps the old asset id under "replaced".
+work/assets/ledger.json at once through a temp file + os.replace; a re-upload keeps the old asset id under "replaced".
 The API key is never read in a dry run and never printed (tools/upload/opencloud.py).
 stdout: one JSON line per file ({"key", "missing" | "skip" | "would_upload" | "assetId" | "error"}); the summary of
 a dry run goes to stderr.
@@ -41,10 +41,13 @@ sys.dont_write_bytecode = True
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import opencloud  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "common"))
+import config as CFG  # noqa: E402
 
 ROOT = HERE.parents[1]
-LEDGER = ROOT / "assets" / "ledger.json"
-PACKS = ROOT / "biomes"
+WORK = CFG.WORK
+LEDGER = WORK / "assets" / "ledger.json"
+PACKS = WORK / "biomes"
 VARIANTS = ("Base", "Golden", "Crystal", "Tint", "Spectral")
 FACE_VARIANTS = ("Base", "Golden", "Crystal", "Spectral")  # face expressions: no Tint (Rainbow keeps the default face)
 ANIMAL_SOURCE = "tools/voxel + tools/anim (original), biome pack {pack}, Restricted"
@@ -60,7 +63,7 @@ def rel(path: Path) -> str:
 
 
 def pack_of(animal_id: str) -> str:
-    """The biome whose biomes/<Biome>/animals.json lists the animal; SystemExit when none (or 2+) do."""
+    """The biome whose work/biomes/<Biome>/animals.json lists the animal; SystemExit when none (or 2+) do."""
     found = []
     for path in sorted(PACKS.glob("*/animals.json")):
         data = json.loads(path.read_text(encoding="utf-8"))
@@ -68,24 +71,24 @@ def pack_of(animal_id: str) -> str:
             found.append(data.get("biome") or path.parent.name)
     if len(found) != 1:
         where = "no" if not found else f"{len(found)} ({', '.join(found)})"
-        raise SystemExit(f"{animal_id}: listed in {where} biomes/*/animals.json; "
+        raise SystemExit(f"{animal_id}: listed in {where} work/biomes/*/animals.json; "
                          "the biome pack must be unique")
     return found[0]
 
 
 def fx_dir(biome: str) -> Path:
-    """assets/fx/<slug>/ of a biome pack (slug from biomes/<Biome>/pack.json); SystemExit for an unknown biome."""
+    """work/assets/fx/<slug>/ of a biome pack (slug from work/biomes/<Biome>/pack.json); SystemExit for an unknown biome."""
     pack_json = PACKS / biome / "pack.json"
     if not ID_RE.match(biome) or not pack_json.is_file():
         raise SystemExit(f"unknown biome: {biome} (expected {rel(PACKS)}/<Biome>/pack.json)")
     slug = json.loads(pack_json.read_text(encoding="utf-8")).get("slug", "")
     if not isinstance(slug, str) or not SLUG_RE.match(slug):
         raise SystemExit(f"{rel(pack_json)}: bad slug {slug!r}")
-    return ROOT / "assets" / "fx" / slug
+    return WORK / "assets" / "fx" / slug
 
 
 def fx_files(biome: str) -> list[tuple[str, Path]]:
-    """(ledger key fx/<Biome>/<stem>, path) for every assets/fx/<slug>/*.png, sorted by file name."""
+    """(ledger key fx/<Biome>/<stem>, path) for every work/assets/fx/<slug>/*.png, sorted by file name."""
     return [(f"fx/{biome}/{p.stem}", p) for p in sorted(fx_dir(biome).glob("*.png"))]
 
 
@@ -128,7 +131,7 @@ def face_rows(d: Path, ident: str) -> tuple[list, list[str]]:
 
 def items(ident: str, only: str | None):
     """(path, asset type, display name, ledger key) per file, plus problems that block the upload."""
-    d = ROOT / "assets" / "animals" / ident
+    d = WORK / "assets" / "animals" / ident
     rows = [(d / f"{ident}.fbx", "Model", f"{ident} (voxel animal)", f"animals/{ident}/model")]
     if only == "model":
         return rows, 0, []
@@ -153,7 +156,7 @@ def read_ledger() -> dict:
 
 
 def write_ledger_atomic(ledger: dict) -> None:
-    """The whole ledger -> assets/ledger.json through a temp file next to it + os.replace (keeps the file mode)."""
+    """The whole ledger -> work/assets/ledger.json through a temp file next to it + os.replace (keeps the file mode)."""
     text = json.dumps(ledger, indent=2, ensure_ascii=False) + "\n"
     fd, tmp = tempfile.mkstemp(prefix=f".{LEDGER.name}.", suffix=".tmp", dir=str(LEDGER.parent))
     try:
@@ -196,7 +199,7 @@ def record(key: str, result: dict, kind: str, path: Path, digest: str, pack: str
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("ids", nargs="*")
-    ap.add_argument("--fx", metavar="Biome", help="also the biome's effect textures assets/fx/<slug>/*.png")
+    ap.add_argument("--fx", metavar="Biome", help="also the biome's effect textures work/assets/fx/<slug>/*.png")
     ap.add_argument("--restricted-confirmed", action="store_true")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--only", choices=["model"], help="animals: the mesh only (effect textures are not affected)")
@@ -205,9 +208,9 @@ def main():
         sys.exit("GATE: the owner must confirm 'Restrict assets on creation' first (--restricted-confirmed).")
     if not args.ids and not args.fx:
         ap.error("give animal id(s) and/or --fx <Biome>")
-    bad = [i for i in args.ids if not ID_RE.match(i) or not (ROOT / "assets" / "animals" / i).is_dir()]
+    bad = [i for i in args.ids if not ID_RE.match(i) or not (WORK / "assets" / "animals" / i).is_dir()]
     if bad:
-        sys.exit(f"unknown animal id(s): {', '.join(bad)} (expected a folder assets/animals/<Id>/)")
+        sys.exit(f"unknown animal id(s): {', '.join(bad)} (expected a folder work/assets/animals/<Id>/)")
 
     # every pack and effect folder is resolved before the first line of output (a bad one stops the run)
     groups = []  # (label, ledger key prefix, rows, pages or None, problems, pack, source)

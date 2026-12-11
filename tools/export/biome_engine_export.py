@@ -3,15 +3,15 @@
 
     python3 tools/export/biome_engine_export.py <Biome> [--only <Id>,<Id>] [--jobs 3]
 
-1. exports/<Biome>/textures/<Id>/: <Id>_Base / _Golden / _Crystal / _Tint / _Spectral (+ _p<k> per atlas page) and
+1. work/exports/<Biome>/textures/<Id>/: <Id>_Base / _Golden / _Crystal / _Tint / _Spectral (+ _p<k> per atlas page) and
    <Id>_Icon (+ _Icon_Golden / _Icon_Crystal / _Icon_Spectral); the masks atlas_keep / atlas_skin are never copied.
    Face expressions (rig.json "expressions"): <Id>_Face_<Name> (+ _Golden / _Crystal / _Spectral) per non-default
    expression, the swap textures of the Face page (its own page <Id>_Base_p<k> is the default face); never face masks.
    Clip markers "Face" become the actions' pose markers "Face:<Name>" like every other marker.
-2. One headless Blender per animal: blender_biome_pack.py -> exports/<Biome>/models/{fbx,glb,blend}/, models/obj/<Id>/.
-3. blender_verify.py on every FBX, GLB and OBJ -> biomes/<Biome>/verify_report.json, then
+2. One headless Blender per animal: blender_biome_pack.py -> work/exports/<Biome>/models/{fbx,glb,blend}/, models/obj/<Id>/.
+3. blender_verify.py on every FBX, GLB and OBJ -> work/biomes/<Biome>/verify_report.json, then
    blender_biome_pages.py (one texture per atlas page, every face on its part's page) -> .../pages_report.json.
-4. Privacy scan (no local folder inside a shipped file), biomes/<Biome>/engine_stats.json.
+4. Privacy scan (no local folder inside a shipped file), work/biomes/<Biome>/engine_stats.json.
 With --only, the reports and engine_stats.json keep the entries of the other animals (re-run ones are replaced).
 Exit 1 when a texture is missing, Blender fails, verify finds a problem or the privacy scan has a hit.
 """
@@ -34,9 +34,10 @@ import config as CFG  # noqa: E402
 from pngclean import clean_png  # noqa: E402
 
 BLENDER = CFG.blender()
+WORK = CFG.WORK
 
-BIOMES = os.path.normpath(os.path.join(HERE, "..", "..", "exports"))
-DATA = os.path.normpath(os.path.join(HERE, "..", "..", "biomes"))
+BIOMES = str(WORK / "exports")
+DATA = str(WORK / "biomes")
 SCRATCH = str(CFG.scratch("biome_export"))
 VARIANTS = ("Golden", "Crystal", "Tint", "Spectral")
 

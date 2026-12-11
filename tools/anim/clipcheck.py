@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Clipping check of a voxel animal's clips (pure Python, no Blender): do parts intersect while the clips play?
 
-    python3 tools/anim/clipcheck.py "assets/animals/<Id>" [--config <json>] [--fps 40] [--clip Walk] [--verbose]
+    python3 tools/anim/clipcheck.py "work/assets/animals/<Id>" [--config <json>] [--fps 40] [--clip Walk] [--verbose]
 
 Generalised 2026-11-23 from a per-animal clipcheck.py. Clips = anims/<Id>_<Clip>.rbxmx (what the model
 ships), sampled like the Roblox Animator (anim_port.py: per-joint keys, easing,
@@ -268,7 +268,7 @@ def missing_nominal(clip_name: str, nominal: dict, family: str = "land") -> list
 
 
 def slip_family(animal: Path, parts) -> str:
-    """"flyer" or "land" for the stance rule: the rig of biomes/*/animals.json (motioncheck), else a
+    """"flyer" or "land" for the stance rule: the rig of work/biomes/*/animals.json (motioncheck), else a
     part named Wing* means flyer"""
     sys.path.insert(0, str(ROOT / "tools" / "anim"))
     import motioncheck  # noqa: E402  (animal_data / family: one source for both gates)
@@ -432,7 +432,7 @@ def face_check(animal: Path, clips: dict) -> tuple[str | None, list[str]]:
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("animal", help='animal folder, e.g. "assets/animals/<AnimalId>"')
+    ap.add_argument("animal", help='animal folder, e.g. "work/assets/animals/<AnimalId>"')
     ap.add_argument("--config", help="default: <animal>/clipcheck.json")
     ap.add_argument("--fps", type=float, default=40.0)
     ap.add_argument("--clip", action="append")

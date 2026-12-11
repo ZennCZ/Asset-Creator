@@ -10,10 +10,10 @@ Library use:
     clip = Clip("CubeDog_Celebrate", rig_json_path, loop=False, priority="Action")
     clip.key(0.0, {})                                   # all joints at rest
     clip.key(0.25, {"Body": dict(t=(0, 0.5, 0), r=(-10, 0, 0)), "Tail": dict(r=(0, 30, 0))}, style="Cubic", dir="Out")
-    clip.write("assets/animals/CubeDog/anims/Celebrate.rbxmx")
+    clip.write("work/assets/animals/CubeDog/anims/Celebrate.rbxmx")
 
 CLI (writes every clip of an animal's anims.py):
-    python3 tools/anim/kfs.py assets/animals/<Id>
+    python3 tools/anim/kfs.py work/assets/animals/<Id>
 """
 from __future__ import annotations
 

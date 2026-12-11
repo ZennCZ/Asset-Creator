@@ -13,9 +13,15 @@ import json
 import math
 import os
 import sys
+from pathlib import Path
 
 import bpy
 from mathutils import Vector
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "common"))
+import config as CFG  # noqa: E402
+
+WORK = CFG.WORK
 
 argv = sys.argv[sys.argv.index("--") + 1:]
 REPORT = argv[0]
@@ -40,7 +46,7 @@ while i < len(argv):
         i += 1
 
 EXPECTED = ["Idle", "Walk", "Run", "Eat", "Celebrate", "Spawn"]
-ANIMALS = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "assets", "animals"))
+ANIMALS = str(WORK / "assets" / "animals")
 
 
 def clean():

@@ -4,7 +4,7 @@
 
 Per file (imported back, as a buyer gets it):
   - one texture per atlas page: <Id>_Base(_p<k>) for every page of rig.json "atlases", each with the page's size;
-  - every face (quad, or triangle in glTF) is matched to its source face in assets/animals/<Id>/mesh.json: each
+  - every face (quad, or triangle in glTF) is matched to its source face in work/assets/animals/<Id>/mesh.json: each
     corner must be a corner of that face in the rest pose with the same UV (within 2e-3); its material's texture must
     be the page of the source part ("atlas"), and the texel under its UV centroid must be opaque and equal to the
     source page's texel at the same UV (pixels, UVs and page assignment survived the export).
@@ -14,15 +14,21 @@ import json
 import os
 import re
 import sys
+from pathlib import Path
 
 import bpy
 import numpy as np
 from mathutils import Vector
 from mathutils.kdtree import KDTree
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "common"))
+import config as CFG  # noqa: E402
+
+WORK = CFG.WORK
+
 argv = sys.argv[sys.argv.index("--") + 1:]
 REPORT, FILES = argv[0], argv[1:]
-ANIMALS = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "assets", "animals"))
+ANIMALS = str(WORK / "assets" / "animals")
 PAGE_RE = re.compile(r"^(?P<stem>.+?_Base)(?:_p(?P<page>\d+))?(?:\.png)?(?:\.\d{3})?$")
 
 

@@ -2,10 +2,10 @@
 """Vault notes of a biome's animals: 20 Animals/<biome name>/<Name>.md, one biome note, one line in the hub.
 
     python3 tools/vault/biome_notes.py create <Biome>   # missing notes only; existing notes keep every edit
-    python3 tools/vault/biome_notes.py ids <Biome>      # asset ids from assets/ledger.json into the notes
+    python3 tools/vault/biome_notes.py ids <Biome>      # asset ids from work/assets/ledger.json into the notes
 
-Character data (trait, story, signature, bones, size, neon, glass, fx) come from biomes/<Biome>/animals.json; the
-palette, bone tree and poses come from the sheet prompt assets/sheets/<slug>/prompts/<NN>_<Id>.md (its PALETTE:,
+Character data (trait, story, signature, bones, size, neon, glass, fx) come from work/biomes/<Biome>/animals.json; the
+palette, bone tree and poses come from the sheet prompt work/assets/sheets/<slug>/prompts/<NN>_<Id>.md (its PALETTE:,
 BONE TREE: and POSES: lines, see _templates/Sheet prompt.md), so note and sheet cannot drift apart. A missing prompt
 or line becomes "—". The biome note lists its animals between <!-- animals:start --> and <!-- animals:end -->, the hub
 20 Animals/Start – Animals.md lists the biomes between <!-- biomes:start --> and <!-- biomes:end -->, and the asset
@@ -20,8 +20,13 @@ import re
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "common"))
+import config as CFG  # noqa: E402
+
 ROOT = Path(__file__).resolve().parents[2]
-ANIMALS_DIR = "20 Animals"
+WORK = CFG.WORK
+ANIMALS_DIR = "notes/animals"
+STAGE = "20 Animals"
 HUB = "Start – Animals"
 CLIPS = [("Idle", "yes"), ("Walk", "yes"), ("Run", "yes"), ("Eat", "yes"), ("Celebrate", "no"), ("Spawn", "no")]
 
@@ -30,7 +35,7 @@ def today() -> str:
     return datetime.date.today().isoformat()
 
 
-def load(biome: str, root: Path = ROOT) -> tuple[dict, str]:
+def load(biome: str, root: Path = WORK) -> tuple[dict, str]:
     """(animals.json data, sheet slug from pack.json or the biome id in lower case)."""
     folder = root / "biomes" / biome
     data = json.loads((folder / "animals.json").read_text(encoding="utf-8"))
@@ -63,11 +68,11 @@ def one_line(value) -> str:
     return " ".join(str(value).split())
 
 
-def note_text(data: dict, a: dict, slug: str, root: Path = ROOT) -> str:
+def note_text(data: dict, a: dict, slug: str, root: Path = WORK) -> str:
     sheet_dir = root / "assets" / "sheets" / slug
     prompt = find_prompt(sheet_dir, a["id"])
     text = prompt.read_text(encoding="utf-8") if prompt else ""
-    prompt_rel = prompt.relative_to(root).as_posix() if prompt else f"assets/sheets/{slug}/prompts/<NN>_{a['id']}.md (missing)"
+    prompt_rel = prompt.relative_to(root).as_posix() if prompt else f"work/assets/sheets/{slug}/prompts/<NN>_{a['id']}.md (missing)"
     tree = prompt_line(text, "BONE TREE") or "—"
     poses = prompt_line(text, "POSES") or "—"
     fx = ", ".join(f"`{f['name']}` ({f['kind']}, {f['part']})" for f in a.get("fx", [])) or "—"
@@ -77,7 +82,7 @@ def note_text(data: dict, a: dict, slug: str, root: Path = ROOT) -> str:
     biome_name = data["biomeName"]
     return f"""---
 tags: [animal, {data['biome']}]
-stage: {ANIMALS_DIR}
+stage: {STAGE}
 summary: {one_line(a['rarity'])} {one_line(a['rig'])} of {biome_name}, {one_line(a['trait'])}.
 updated: {today()}
 id: {a['id']}
@@ -99,7 +104,7 @@ icon_asset:
 - **Signature detail:** {a.get('signature') or '—'}
 
 ## Sheet
-- Sheet: `assets/sheets/{slug}/{a['id']}.png` (sheet {a.get('sheet', '—')}), prompt `{prompt_rel}`.
+- Sheet: `work/assets/sheets/{slug}/{a['id']}.png` (sheet {a.get('sheet', '—')}), prompt `{prompt_rel}`.
 - Bone tree: {tree}
 - Poses: {poses}
 
@@ -149,14 +154,14 @@ def biome_note_text(data: dict) -> str:
     name = data["biomeName"]
     return f"""---
 tags: [biome, {data['biome']}]
-stage: {ANIMALS_DIR}
+stage: {STAGE}
 summary: The animals of the {name} biome with rarity, rig, size and nature.
 updated: {today()}
 ---
 # {name}
 
 > [!tldr]
-> The {len(data['animals'])} animals of {name} (biome {data.get('biomeIndex', '—')}, world {data.get('world', '—')}). Data: `biomes/{data['biome']}/animals.json`. The table is rewritten by `tools/vault/biome_notes.py create {data['biome']}`; write your own notes outside it.
+> The {len(data['animals'])} animals of {name} (biome {data.get('biomeIndex', '—')}, world {data.get('world', '—')}). Data: `work/biomes/{data['biome']}/animals.json`. The table is rewritten by `tools/vault/biome_notes.py create {data['biome']}`; write your own notes outside it.
 
 <!-- animals:start -->
 {animal_rows(data)}
@@ -180,7 +185,7 @@ def hub_lines(text: str) -> list[str]:
     return [ln for ln in m.group(1).splitlines() if ln.strip()]
 
 
-def create(biome: str, root: Path = ROOT) -> list[str]:
+def create(biome: str, root: Path = WORK) -> list[str]:
     data, slug = load(biome, root)
     folder = root / ANIMALS_DIR / data["biomeName"]
     folder.mkdir(parents=True, exist_ok=True)
@@ -210,7 +215,7 @@ def create(biome: str, root: Path = ROOT) -> list[str]:
     return done
 
 
-def ids(biome: str, root: Path = ROOT) -> list[str]:
+def ids(biome: str, root: Path = WORK) -> list[str]:
     data, _ = load(biome, root)
     ledger = json.loads((root / "assets" / "ledger.json").read_text(encoding="utf-8"))
     done = []
@@ -223,7 +228,7 @@ def ids(biome: str, root: Path = ROOT) -> list[str]:
             continue
         table = ["| What | Type | Asset id | Image id |", "|---|---|---|---|"]
         table += [f"| {name} | {v.get('type', '—')} | {v.get('assetId', '—')} | {v.get('imageId', '—')} |" for name, v in rows]
-        body = "Source: `assets/ledger.json` (Restricted).\n\n" + "\n".join(table)
+        body = "Source: `work/assets/ledger.json` (Restricted).\n\n" + "\n".join(table)
         text = replace_block(path.read_text(encoding="utf-8"), "assets", body)
         model = ledger.get(prefix + "model", {}).get("assetId", "")
         icon = ledger.get(prefix + "icon", {}).get("imageId", "")
@@ -241,8 +246,8 @@ def main(argv: list[str] | None = None) -> int:
     if len(args) != 2 or args[0] not in ("create", "ids"):
         print(__doc__)
         return 2
-    if args[0] == "ids" and not (ROOT / "assets" / "ledger.json").is_file():
-        print("no ledger at assets/ledger.json", file=sys.stderr)
+    if args[0] == "ids" and not (WORK / "assets" / "ledger.json").is_file():
+        print("no ledger at work/assets/ledger.json", file=sys.stderr)
         return 1
     for line in {"create": create, "ids": ids}[args[0]](args[1]):
         print(line)

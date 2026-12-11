@@ -1,4 +1,4 @@
-"""Upload one file to Roblox with the Open Cloud Assets API (v1) and record it in assets/ledger.json.
+"""Upload one file to Roblox with the Open Cloud Assets API (v1) and record it in work/assets/ledger.json.
 
 Written for this vault from the Roblox Open Cloud documentation (Assets API: create asset, get operation).
     python3 tools/upload/opencloud.py <file> <Model|Decal|Animation|Audio> "<name>" [--desc ...] [--ledger <key>]
@@ -28,7 +28,8 @@ sys.path.insert(0, str(HERE.parent / "common"))
 import config as CFG  # noqa: E402
 
 ROOT = CFG.ROOT
-LEDGER = ROOT / "assets" / "ledger.json"
+WORK = CFG.WORK
+LEDGER = WORK / "assets" / "ledger.json"
 API = "https://apis.roblox.com/assets/v1"
 POLL_SECONDS, POLL_TRIES = 2, 90
 POLL_DEADLINE_S = 300  # wall-clock limit for polling, on top of the try budget

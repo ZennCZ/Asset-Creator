@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Mutation atlas variants from an animal's atlas pages, keeping the baked AO / shading.
 
-    python3 tools/voxel/mutations.py assets/animals/<Id> [--world Spectral]
+    python3 tools/voxel/mutations.py work/assets/animals/<Id> [--world Spectral]
         -> atlas_Golden.png, atlas_Crystal.png, atlas_Tint.png (+ atlas_Fossil.png when atlas_skin.png exists)
            (+ atlas_Spectral.png with --world Spectral). An animal with atlas pages (rig.json "atlases", spec
            "maxAtlas") gets one file per page: atlas_Golden.png, atlas_Golden_p2.png, ...

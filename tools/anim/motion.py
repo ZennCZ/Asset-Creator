@@ -2,8 +2,8 @@
 """Motion metrics of a voxel animal's clips: how fast and how smooth it moves.
 
     import motion
-    rig = motion.Rig.load("assets/animals/<Id>")
-    m = motion.metrics(rig, motion.load_clip("assets/animals/<Id>/anims/<Id>_Walk.rbxmx"), chains=[("Tail1", "Tail2")])
+    rig = motion.Rig.load("work/assets/animals/<Id>")
+    m = motion.metrics(rig, motion.load_clip("work/assets/animals/<Id>/anims/<Id>_Walk.rbxmx"), chains=[("Tail1", "Tail2")])
 
 Clips are sampled like the Roblox Animator (anim_port.py). The definitions are those
 of the 2026-11-24 measurement of Deep Blue vs a measured biome, so motion_limits.json and deep_blue_baseline.json

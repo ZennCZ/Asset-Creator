@@ -4,10 +4,10 @@
             [--formats fbx,glb,obj,blend]
 
 Blender pack builder for biome packs (2026-11-23):
-  - metadata from biomes/<Biome>/animals.json (rig type, neon bones);
-  - all six actions (Idle, Walk, Run, Eat, Celebrate, Spawn) come from assets/animals/<Id>/anims/<Id>_<Clip>.rbxmx;
-  - one material per atlas page (rig.json "atlases"), textures exports/<Biome>/textures/<Id>/<Id>_Base(_p<k>).png;
-  - output exports/<Biome>/models/{fbx,glb,blend}/<Id>.* and models/obj/<Id>/ (no world / biome sub-folders).
+  - metadata from work/biomes/<Biome>/animals.json (rig type, neon bones);
+  - all six actions (Idle, Walk, Run, Eat, Celebrate, Spawn) come from work/assets/animals/<Id>/anims/<Id>_<Clip>.rbxmx;
+  - one material per atlas page (rig.json "atlases"), textures work/exports/<Biome>/textures/<Id>/<Id>_Base(_p<k>).png;
+  - output work/exports/<Biome>/models/{fbx,glb,blend}/<Id>.* and models/obj/<Id>/ (no world / biome sub-folders).
 Armature, rigid skinning, NLA tracks (one muted track per clip), FBX takes, axes and the privacy rules are those of
 the free pack's exporter: Roblox (x, y, z) -> Blender (-x, z, y), 1 unit = 1 stud at model scale.
 """
@@ -16,6 +16,7 @@ import math
 import os
 import shutil
 import sys
+from pathlib import Path
 
 import bpy
 from bpy_extras import anim_utils
@@ -26,6 +27,10 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "..", "anim"))
 sys.dont_write_bytecode = True  # no __pycache__ next to the build scripts
 import anim_port as AP  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "common"))
+import config as CFG  # noqa: E402
+
+WORK = CFG.WORK
 
 argv = sys.argv[sys.argv.index("--") + 1:]
 IDENT = argv[0]
@@ -36,9 +41,9 @@ FORMATS = {"fbx", "glb", "obj", "blend"}
 if "--formats" in argv:
     FORMATS = set(argv[argv.index("--formats") + 1].split(","))
 
-BIOMES = os.path.normpath(os.path.join(HERE, "..", "..", "exports"))
-DATA = os.path.normpath(os.path.join(HERE, "..", "..", "biomes"))
-PACK = os.path.join(BIOMES, BIOME)  # exports/<Biome>/ with models/ and textures/
+BIOMES = str(WORK / "exports")
+DATA = str(WORK / "biomes")
+PACK = os.path.join(BIOMES, BIOME)  # work/exports/<Biome>/ with models/ and textures/
 MODELS = os.path.join(PACK, "models")
 TEXTURES = os.path.join(PACK, "textures")
 SRC = os.path.join(AP.ANIMALS, IDENT)

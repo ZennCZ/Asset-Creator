@@ -48,6 +48,7 @@ def test_error_never_contains_the_key(tmp_path, monkeypatch):
 
 def test_write_ledger(tmp_path, monkeypatch):
     monkeypatch.setattr(OC, "ROOT", tmp_path)
+    monkeypatch.setattr(OC, "WORK", tmp_path)
     monkeypatch.setattr(OC, "LEDGER", tmp_path / "assets" / "ledger.json")
     f = tmp_path / "assets" / "animals" / "X" / "icon.png"
     f.parent.mkdir(parents=True)
@@ -92,6 +93,7 @@ def scripted(monkeypatch, replies):
 
 def test_write_ledger_atomic_keeps_other_fields_and_entries(tmp_path, monkeypatch):
     monkeypatch.setattr(OC, "ROOT", tmp_path)
+    monkeypatch.setattr(OC, "WORK", tmp_path)
     monkeypatch.setattr(OC, "LEDGER", tmp_path / "assets" / "ledger.json")
     OC.LEDGER.parent.mkdir(parents=True)
     OC.LEDGER.write_text(json.dumps({"other": {"assetId": 1}, "k": {"assetId": 2, "pack": "P", "sha1": "abc"}}), encoding="utf-8")
@@ -114,6 +116,7 @@ def test_write_ledger_atomic_keeps_other_fields_and_entries(tmp_path, monkeypatc
 
 def test_write_ledger_creates_missing_file(tmp_path, monkeypatch):
     monkeypatch.setattr(OC, "ROOT", tmp_path)
+    monkeypatch.setattr(OC, "WORK", tmp_path)
     monkeypatch.setattr(OC, "LEDGER", tmp_path / "new" / "ledger.json")
     OC.write_ledger("k", {"assetId": 3}, "Model", tmp_path / "m.fbx", "s")
     assert json.loads(OC.LEDGER.read_text(encoding="utf-8"))["k"]["assetId"] == 3
@@ -245,6 +248,7 @@ def test_key_never_in_errors_from_network(png, monkeypatch, sleeps):
 
 def test_main_prints_one_json_line_and_writes_ledger(png, tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(OC, "ROOT", tmp_path)
+    monkeypatch.setattr(OC, "WORK", tmp_path)
     monkeypatch.setattr(OC, "LEDGER", tmp_path / "ledger.json")
     monkeypatch.setattr(OC, "upload", lambda *a: {"file": "a.png", "assetId": 6})
     monkeypatch.setattr(sys, "argv", ["opencloud.py", str(png), "Decal", "A", "--ledger", "k"])
@@ -364,6 +368,7 @@ def test_call_invalid_header_value_message_has_no_key(monkeypatch):
 
 def test_main_prints_before_failing_ledger_write_and_exits_2(png, tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(OC, "ROOT", tmp_path)
+    monkeypatch.setattr(OC, "WORK", tmp_path)
     monkeypatch.setattr(OC, "LEDGER", tmp_path / "ledger.json")
     OC.LEDGER.write_text("{ not json", encoding="utf-8")
     monkeypatch.setattr(OC, "upload", lambda *a: {"file": "a.png", "assetId": 6})
@@ -379,6 +384,7 @@ def test_main_prints_before_failing_ledger_write_and_exits_2(png, tmp_path, monk
 @pytest.mark.parametrize("content", ["[1, 2]", '{"k": 5}'])
 def test_write_ledger_rejects_non_dict_and_keeps_file(tmp_path, monkeypatch, content):
     monkeypatch.setattr(OC, "ROOT", tmp_path)
+    monkeypatch.setattr(OC, "WORK", tmp_path)
     monkeypatch.setattr(OC, "LEDGER", tmp_path / "ledger.json")
     OC.LEDGER.write_text(content, encoding="utf-8")
     with pytest.raises(ValueError, match="not overwriting"):

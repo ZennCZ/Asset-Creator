@@ -1,6 +1,6 @@
 """Generate concept sheets with Codex CLI, several at once.
 
-    python3 tools/sheets/generate_sheets.py assets/sheets/<slug> [Id ...] [--refs <style.png> ...] [--no-template] [--jobs 5]
+    python3 tools/sheets/generate_sheets.py work/assets/sheets/<slug> [Id ...] [--refs <style.png> ...] [--no-template] [--jobs 5]
 
 Put the animal ids before --refs: --refs takes several values and would swallow them.
 Prompts: <sheet dir>/prompts/<Id>.md or <NN>_<Id>.md. Output: <sheet dir>/<Id>.png, logs in <sheet dir>/logs/.

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Particle textures for biome pack effects, drawn with Pillow (no AI).
 
-    python3 tools/fx/make_fx_textures.py [out_dir]     # default assets/fx/textures
+    python3 tools/fx/make_fx_textures.py [out_dir]     # default work/assets/fx/textures
 
 petal.png  - a soft teardrop petal: white tip fading to light grey at the base, soft 2 px edge
 flower.png - a five-petal blossom with a brighter centre
@@ -16,7 +16,11 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFilter
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "common"))
+import config as CFG  # noqa: E402
+
 ROOT = Path(__file__).resolve().parents[2]
+WORK = CFG.WORK
 SIZE, SS = 128, 4
 
 
@@ -77,5 +81,5 @@ def write_all(out_dir: Path) -> list[Path]:
 
 
 if __name__ == "__main__":
-    for p in write_all(Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "assets" / "fx" / "textures"):
+    for p in write_all(Path(sys.argv[1]) if len(sys.argv) > 1 else WORK / "assets" / "fx" / "textures"):
         print(p)

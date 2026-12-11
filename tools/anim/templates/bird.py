@@ -1,13 +1,13 @@
 """Template clips of a standing bird such as an owl: stands in Idle / Eat,
 flies in Walk / Run (legs tucked, wings beating), lands for Celebrate / Spawn.
 
-Copy to assets/animals/<Id>/anims.py, set ID and SIZE, tune the TUNE numbers and the signature beats. Pivots come from
+Copy to work/assets/animals/<Id>/anims.py, set ID and SIZE, tune the TUNE numbers and the signature beats. Pivots come from
 rig.json: Body, Head, WingL / WingR, LegL / LegR, optional Tail and ornaments (Glasses, Wisps … follow the Head).
 In the motion gate a bird is a "flyer" (animals.json "rig": "flyer").
 Copy EMERGE into <Id>/clipcheck.json ("emerge": {"Spawn": <seconds>}): the Spawn starts below the ground on purpose.
 
-    python3 tools/anim/kfs.py "assets/animals/<Id>" && python3 tools/anim/motioncheck.py "assets/animals/<Id>"
-    python3 tools/anim/clipcheck.py "assets/animals/<Id>"    # CLEAN (no burial, feet never sink)
+    python3 tools/anim/kfs.py "work/assets/animals/<Id>" && python3 tools/anim/motioncheck.py "work/assets/animals/<Id>"
+    python3 tools/anim/clipcheck.py "work/assets/animals/<Id>"    # CLEAN (no burial, feet never sink)
 
 Wings: a = 0 is the rest pose (folded at the sides), a > 0 spreads them out / up. Never go below 0: folding in past the
 rest pose swings the wing through the Body (clipcheck deep burial; re-review I-b 2026-11-24).

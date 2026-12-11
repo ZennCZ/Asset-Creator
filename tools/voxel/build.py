@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Voxel builder: spec.json -> FBX + atlas + rig.json + review sheet.
 
-    python3 tools/voxel/build.py assets/animals/<Id>/spec.json [--no-renders] [--no-blender]
+    python3 tools/voxel/build.py work/assets/animals/<Id>/spec.json [--no-renders] [--no-blender]
 
 Steps:
   1. voxlib (system python3 + Pillow): voxels, greedy meshing, AO atlas, rig.json, gate numbers

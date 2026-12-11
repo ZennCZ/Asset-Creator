@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Big review sheets of an animal's clips for blind reviewers (biome packs 2026-11-23).
 
-    python3 tools/anim/bigsheet.py "assets/animals/<Id>"            # all clips
-    python3 tools/anim/bigsheet.py "assets/animals/<Id>" Walk Run   # only these
+    python3 tools/anim/bigsheet.py "work/assets/animals/<Id>"            # all clips
+    python3 tools/anim/bigsheet.py "work/assets/animals/<Id>" Walk Run   # only these
 
 Reads the frames tools/anim/preview.py already rendered (anims/preview/_frames_<Id>_<Clip>/f_{tq,side}_NNN.png,
 360 px) and writes anims/preview/<Id>_<Clip>_big.png: a three-quarter row and a side row of 6 evenly spaced frames
