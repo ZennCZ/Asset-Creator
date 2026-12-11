@@ -1,5 +1,11 @@
 {"id": "animal", "title": "Voxel animals", "shipped": true,
  "hubs": ["Start – Character and Story", "Start – References and Sheets", "Start – Voxel Model",
           "Start – Mutations", "Start – Animation", "Start – VFX"],
- "tools": ["tools/voxel", "tools/anim", "tools/fx", "tools/sheets", "tools/roblox"],
- "sheetPrompt": "_templates/Sheet prompt.md"}
+ "styles": ["voxel"], "inputs": ["text"],
+ "sheetPrompt": "_templates/Sheet prompt.md", "builderBrief": "_templates/Builder brief.md",
+ "glossary": "Glossary – Animals",
+ "gate": "python3 tools/anim/finish.py {asset}", "gateOk": "FINISH OK",
+ "rubrics": ["third_party/quality-score/rubrics/model.md", "third_party/quality-score/rubrics/animation.md",
+             "third_party/quality-score/rubrics/vfx.md"], "bar": 8.5,
+ "tools": ["tools/voxel", "tools/anim", "tools/fx", "tools/sheets", "tools/roblox"], "kit": [],
+ "requires": ["blender", "codex"], "exports": ["fbx", "glb", "obj", "rbxm"]}

@@ -11,6 +11,9 @@ ANIMAL: <<Name>>, the <<rarity>> of the <<biome name>> biome: <<species or body 
 
 LOOK: a toy-like 3D figure built from small cubes with crisp edges and slightly bevelled corners, lit like a clean studio product shot. Big readable shapes and a <<friendly / proud / sleepy / mischievous …>> face. No smooth or rounded surfaces, no outlines, no painterly texture. <<one body-plan line, e.g. "four sturdy legs under a round body, the head about a third of the body length" / "an upright insect with four broad wings" / "a plump standing bird with folded wings">>
 
+TERMS: <<KEYWORDS>>
+<!-- comma-separated game-industry terms from the Glossary; leave the line out if empty -->
+
 PALETTE: <<#RRGGBB name>>, <<#RRGGBB name>>, <<#RRGGBB name>>, <<#RRGGBB name>>, <<#RRGGBB name>>, <<#RRGGBB name>>, <<#RRGGBB name>>, <<#RRGGBB name>>
 Exactly these 8 colours: three tones of the main colour first, then the accents. Paint one swatch per colour in MATERIAL COLORS and write its hex code under it.
 

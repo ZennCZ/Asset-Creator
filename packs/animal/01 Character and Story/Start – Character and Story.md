@@ -38,6 +38,8 @@ python3 -m json.tool "work/biomes/<Biome>/pack.json" > /dev/null && echo "pack.j
 ```
 Write the decision (biome, five animals, sizes) into [[Decisions]] with the user's words.
 
+Terms used across the pack (model, animation, effects): [[Glossary – Animals]].
+
 ## Example images
 ![[style-lineup-free-animals.png]]
 Ten free animals of two biomes side by side: cute, funny and majestic in one row, and each has one detail you remember (a scarf, an eggshell hat, glowing tusk runes).

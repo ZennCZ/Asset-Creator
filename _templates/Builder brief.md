@@ -27,6 +27,7 @@ crash a running `rojo serve`). <<0-4>> other builders work on other animals at t
 - <<the biome's tone in one line, e.g. "misty dawn marsh: cosy, curious, a little mysterious; the Legendary gently majestic">>.
 - Common .. Epic: chibi voxel faces (face >= 8 cells wide, eyes with a 1-cell white highlight top-left seen from the
   front). Legendary: a kind, noble face with highlighted eyes.
+- Game-ready terms: <<KEYWORDS>>
 - Colours straight from the sheet's hex codes, 3 tones per main colour; keep the face bright (a face shaded dark under
   a hat or mane loses points).
 - The signature detail reads in the front and 3/4 view from 30-80 studs away. Do not model particles: the installer
