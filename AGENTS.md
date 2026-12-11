@@ -2,7 +2,7 @@
 tags: [ai, rules]
 stage: root
 summary: Rules every AI agent reads first in this vault, kept short on purpose.
-updated: 2026-12-01
+updated: 2026-12-11
 ---
 # AGENTS: rules for AI in this vault
 
@@ -10,15 +10,15 @@ updated: 2026-12-01
 > Read this, then `ROUTER.md`, then only the stage hub and the section you need. Search with `_tools/find.py` instead of reading whole notes. Write what you learn back as small notes and run `_tools/index.py` at the end of every session.
 
 ## First time here
-If `pipeline.config.json` is missing, run `python3 _tools/setup.py` and follow its output until every line is `OK`. Ask the user before installing anything. Lines marked `YOU` are steps only the user can do: show them exactly as printed.
+If `work/profile.json` is missing, run [[Interview]]. If `work/pipeline.config.json` is missing, `python3 _tools/setup.py` creates it; ask before installing anything; show `YOU` lines exactly as printed.
 
 ## Every session
-1. Read `ROUTER.md` and the newest note in `90 Journal/`.
+1. Read `ROUTER.md` (missing? run `python3 _tools/index.py`), the newest note in `work/journal/` and `work/handoff.md` if it exists.
 2. Find what you need: `python3 _tools/find.py "<task in plain words>"` prints the 3 best notes, tl;dr only. Read one section with `python3 _tools/find.py --read "<note>" "<heading>"`. Never read the whole vault.
-3. Before you build an animal, read its stage hub (`Start – <stage>`) top to bottom, including `Common mistakes` and `Checklist`.
-4. Check `Open Questions.md`. Do not decide what is still open there: ask the user.
-5. Work. Write big decisions into `Decisions.md` right away (date, what, why).
-6. At the end, write `90 Journal/YYYY-MM-DD – topic.md` from `_templates/Session.md` (Worked / Failed / Decided / Next). Errors and their fixes go to `Symptoms.md`, general lessons to `Lessons.md`: one `###` heading per entry, in the words you would search for. Then run `python3 _tools/index.py` and `python3 _tools/index.py --check`.
+3. Before you build an asset, read its stage hub (`Start – <stage>`) top to bottom, including `Common mistakes` and `Checklist`.
+4. Check `work/Open Questions.md`. Do not decide what is still open there: ask the user.
+5. Work. Write big decisions into `work/Decisions.md` right away (date, what, why).
+6. At the end, write `work/journal/YYYY-MM-DD – topic.md` from `_templates/Session.md` (Worked / Failed / Decided / Next). Errors and their fixes for this user's setup go to [[My Symptoms]], lessons from this user's work to [[My Lessons]]; general knowledge that holds for everyone belongs in [[Symptoms]] and [[Lessons]] (`core/`). One `###` heading per entry, in the words you would search for. Then run `python3 _tools/index.py` and `python3 _tools/index.py --check`.
 
 ## Hard rules
 - The user approves every concept sheet and every size before modelling starts.
@@ -26,11 +26,20 @@ If `pipeline.config.json` is missing, run `python3 _tools/setup.py` and follow i
 - Never print, log or commit the Roblox Open Cloud API key. Upload only after the user confirms in chat that new assets are created as Restricted (`--restricted-confirmed`).
 - Roblox Studio MCP: one writer at a time, short calls, no HTTP to localhost (tools run as Rojo ModuleScripts). Nothing is deleted or published in Studio without the user's OK.
 - Originality: own names, models, colours and numbers. Never copy assets from other games or paid kits.
-- Tools live in `tools/` and read machine settings only from `pipeline.config.json`. Never hard-code paths.
+- Tools live in `tools/` and read machine settings only from `work/pipeline.config.json`; the user's work lives in `work/` and vault updates never touch it. Never hard-code paths.
+- Reference sheets for every asset type come from GPT (see `CLAUDE.md`).
 - Builders and raters are subagents started from `_templates/Builder dispatch.md` and `_templates/Rater dispatch.md`: three blind raters on Sonnet in one message. Only the main session uses the Studio MCP.
+- Licence: see `LICENSE.md` (credit @zen / Discord megi9073).
+
+## Autonomy levels (work/profile.json → autonomy)
+- **ask-all:** confirm every step before doing it.
+- **standard** (default): work alone, stop at the gates: sheet + size approval, upload, delete in Studio, publishing.
+- **autopilot:** stop only at the hard rules below.
+The hard rules apply at every level: no upload without the user's Restricted confirmation in chat, nothing published
+or deleted without an OK, never spend credits or money without an OK, never print or store a secret.
 
 ## Pro mode
-On the Claude Pro plan, or whenever usage is tight (ask the user once and write it to `Decisions.md`): one builder at a time (Sonnet, or Opus when the plan and the window allow), raters on Sonnet, check the usage before every builder, and end every 5-hour window with a `90 Journal/` note. Details: [[000 Start Here#Pro mode]].
+The plan from the interview sets `agents` in the profile: on Pro one builder at a time (Opus, medium effort, when the window allows; else Sonnet), raters on Sonnet, the usage checked before every builder, a journal note at the end of every 5-hour window. Details: [[000 Start Here#Pro mode]].
 
 ## Note format
 - Frontmatter: `tags` (list), `stage` (folder name, or `root`), `summary` (one sentence, used by the index), `updated` (YYYY-MM-DD).
