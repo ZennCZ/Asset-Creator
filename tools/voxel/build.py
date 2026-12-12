@@ -6,6 +6,8 @@
 Steps:
   1. voxlib (system python3 + Pillow): voxels, greedy meshing, AO atlas, rig.json, gate numbers
   2. Blender 5.2 headless (tools/voxel/blender_build.py): objects, FBX export, review renders, .blend
+     Props (spec "kind": "prop"): tools/voxel/blender_prop.py instead (objects per atlas page,
+     model.blend + model.fbx, asset.json fields; see voxlib's docstring).
   3. review sheet (Pillow): front | side | back | 3/4 | stress | atlas + stats  ->  <out>/review.png
 Outputs go to the spec's folder: <Id>.fbx, atlas.png, rig.json, mesh.json, renders/, review.png, <Id>.blend
 (+ face_<Name>.png / face_<Name>_keep.png per face expression when the spec has "expressions").
@@ -96,10 +98,20 @@ def main():
                "issues": issues}
     if rig.get("expressions"):  # face expressions (optional): face_<Name>.png next to the atlas pages
         summary["expressions"] = rig["expressions"]["names"]
+    prop = rig.get("kind") == "prop"
+    if prop:
+        summary["kind"] = "prop"
+        summary["pixelsPerCell"] = rig["atlas"]["pixelsPerCell"]
+        summary["objects"] = [o["name"] for o in rig["objects"]]
     print(json.dumps(summary))
+    if prop:
+        print(f"PIXELS_PER_CELL {rig['atlas']['pixelsPerCell']} (props try 12 -> 8 so every page fits 1024)")
+    for w in res.get("warnings", []):
+        print(w)
     if args.no_blender:
         return
-    cmd = [BLENDER, "-b", "--factory-startup", "-P", str(HERE / "blender_build.py"), "--", str(out)]
+    script = "blender_prop.py" if prop else "blender_build.py"
+    cmd = [BLENDER, "-b", "--factory-startup", "-P", str(HERE / script), "--", str(out)]
     if args.no_renders:
         cmd.append("--no-renders")
     proc = subprocess.run(cmd, capture_output=True, text=True)
@@ -113,7 +125,7 @@ def main():
         ref = spec.get("sheet")
         review_sheet(out, rig, issues, (out / ref) if ref else None)
         print("REVIEW", out / "review.png")
-    print("FBX", out / f"{rig['id']}.fbx")
+    print("FBX", out / ("model.fbx" if prop else f"{rig['id']}.fbx"))
 
 
 if __name__ == "__main__":

@@ -303,3 +303,20 @@ def test_size_warning_when_built_size_misses_the_brief(tmp_path):
     res = voxlib.write_outputs(spec_file, tmp_path)
     assert res["warnings"] == ["SIZE WARNING: built 2.00 studs, prop.sizeStuds 3.00 (±5 %): change the grid "
                                "(0.05 -> 0.0750) or the shapes"]
+
+
+# ---- build.py (--no-blender): summary, pixels per cell and warnings reach stdout
+
+def test_build_prints_prop_summary_and_size_warning(tmp_path):
+    import subprocess
+    spec = lantern()
+    spec["prop"]["sizeStuds"] = 3.0
+    spec_file = tmp_path / "spec.json"
+    spec_file.write_text(json.dumps(spec))
+    out = subprocess.run([sys.executable, str(HERE.parent / "build.py"), str(spec_file), "--no-blender"],
+                         capture_output=True, text=True, check=True).stdout.splitlines()
+    summary = json.loads(out[0])
+    assert summary["kind"] == "prop" and summary["pixelsPerCell"] == 12 and summary["pages"] == 3
+    assert summary["objects"] == ["MiniLantern", "MiniLantern_Glass", "MiniLantern_Neon"]
+    assert out[1].startswith("PIXELS_PER_CELL 12 ")
+    assert out[2].startswith("SIZE WARNING: built 2.00 studs, prop.sizeStuds 3.00")
