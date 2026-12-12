@@ -113,3 +113,17 @@ def test_main_rejects_path_like_name(tmp_path, capsys):
     (a / "asset.json").write_text(json.dumps({"name": "../evil", "model": "model.blend"}))
     assert E.main([str(a)]) == 2
     assert "plain object name" in capsys.readouterr().out
+
+
+def test_file_name_with_username_fails(tmp_path, monkeypatch):
+    monkeypatch.setattr(E, "USER", "zorro")
+    o = out_dir(tmp_path)
+    (o / "zorro_tex.png").write_bytes(b"png")
+    assert any("zorro_tex.png" in f for f in E.problems(o, "OakChest", {"tris": 6, "glbTris": 6}, []))
+
+
+def test_mtl_map_with_spaces(tmp_path):
+    o = out_dir(tmp_path)
+    (o / "oak color.png").write_bytes(b"png")
+    (o / "OakChest.mtl").write_text("map_Kd oak color.png\n")
+    assert E.problems(o, "OakChest", {"tris": 6, "glbTris": 6, "textures": ["oak color.png"]}, []) == []

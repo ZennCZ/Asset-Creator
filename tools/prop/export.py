@@ -21,6 +21,7 @@ sys.path.insert(0, str(ROOT / "tools" / "common"))
 
 FORMATS = ("fbx", "glb", "obj")
 REPORT = "export_report.json"
+USER = Path.home().name  # checked in file names only (too short to scan binary data for)
 
 
 def gated_model(asset: Path) -> tuple[dict, Path]:
@@ -57,14 +58,15 @@ def problems(out: Path, name: str, report: dict, private: list[str], want_textur
     mtl = out / f"{name}.mtl"
     if mtl.is_file():
         for line in mtl.read_text(encoding="utf-8", errors="replace").splitlines():
-            if line.startswith("map_") and not (out / line.split()[-1]).is_file():
-                fails.append(f"{mtl.name} points to {line.split()[-1]}, not in the export")
+            ref = line.split(None, 1)[1].strip() if line.startswith("map_") and " " in line else ""
+            if ref and not (out / ref).is_file():
+                fails.append(f"{mtl.name} points to {ref}, not in the export")
     for f in sorted(out.iterdir()) if out.is_dir() else []:
         if f.name == REPORT:
             continue
         data = f.read_bytes()
         fails += [f"{f.name} contains the local path {p!r}" for p in private if p and p.encode() in data]
-        fails += [f"file name {f.name} contains {p!r}" for p in private if p and p in f.name]
+        fails += [f"file name {f.name} contains {p!r}" for p in [*private, USER] if len(p) >= 3 and p in f.name]
     return fails
 
 
