@@ -2,7 +2,7 @@
 tags: [hub, start, setup, pro-mode]
 stage: 00 Start
 summary: What the Asset Creator vault is, how the first run works and where everything lives.
-updated: 2026-12-11
+updated: 2026-12-12
 ---
 # 000 Start Here
 
@@ -38,6 +38,15 @@ The exact sentences for every step are in [[First asset – step by step]]; the 
 
 The finished animals are listed in [[Start – Animals]].
 
+## Build your first prop (phase 1 testing)
+The prop pack (`packs/prop/`) makes one static prop in the voxel, low-poly or PBR look ([[Start – Styles]]). The sentences are in [[First asset – step by step]] (section *First prop*); the stages:
+
+| Stage | Done when |
+|---|---|
+| [[Start – Prop Brief]] | you approved the sheet **and** the size |
+| [[Start – Prop Build]] | ONE object, one material, `model.blend` + `model.fbx` |
+| [[Start – Prop Check]] | `tools/prop/check.py` prints `PROP OK` and the blind median is ≥ 8.5 |
+
 ## Folders
 | Path | Content | Changed by vault updates |
 |---|---|---|
@@ -45,6 +54,7 @@ The finished animals are listed in [[Start – Animals]].
 | `00 Start/` | Start Here, [[Interview]], [[First asset – step by step]], [[Publishing setup]], [[Research loop]] | yes |
 | `core/` | stage hubs shared by all asset types (Grading, Exports, Roblox, Skills and Tools), the looks in `core/styles/` ([[Start – Styles]]), [[Lessons]], [[Symptoms]] | yes |
 | `packs/animal/` | the animal stages 01–06 and `pack.json`; only packs enabled in `work/profile.json` are indexed | yes |
+| `packs/prop/` | the prop stages 01–03, templates and `pack.json` (phase 1 testing) | yes |
 | `work/` | your work: `profile.json`, `pipeline.config.json`, Decisions, Open Questions, My Lessons, My Symptoms, `journal/`, `notes/`, `assets/`, `biomes/`, `exports/`, `handoff.md` | **never** |
 | `tools/`, `_tools/` | the tools; `_tools/setup.py` checks the machine, `_tools/vault_profile.py` writes the profile | yes |
 | `examples/` | the archetypes | optional |
