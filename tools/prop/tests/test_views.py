@@ -71,3 +71,37 @@ def test_color_source_prefers_the_colour_map():
     assert V.color_source(["color", "normal"], True) == "TEXTURE"
     assert V.color_source([], True) == "VERTEX"
     assert V.color_source(["normal"], False) == "MATERIAL"
+
+
+def test_id_masks_split_glass_neon_and_rest():
+    img = np.zeros((2, 3, 3))
+    img[0, 0] = V.ID_GLASS
+    img[0, 1] = V.ID_NEON
+    img[0, 2] = V.BACKGROUND
+    img[1, 0] = (0.9, 0.1, 0.95)          # anti-aliased glass edge
+    glass, neon = V.id_masks(img)
+    assert glass.tolist() == [[True, False, False], [True, False, False]]
+    assert neon.tolist() == [[False, True, False], [False, False, False]]
+
+
+def test_composite_mixes_glass_and_boosts_neon():
+    lit = np.full((1, 3, 3), 0.5)
+    behind = np.zeros((1, 3, 3)); behind[0, 0] = (1.0, 0.0, 0.0)
+    flat = np.full((1, 3, 3), 0.6)
+    glass = np.array([[True, False, False]])
+    neon = np.array([[False, True, False]])
+    out = V.composite(lit, behind, flat, glass, neon, transparency=0.4)
+    assert np.allclose(out[0, 0], (0.7, 0.3, 0.3))        # 0.5 * 0.6 + behind * 0.4
+    assert np.allclose(out[0, 1], min(1.0, 0.6 * V.NEON_GAIN))
+    assert np.allclose(out[0, 2], 0.5)
+
+
+def test_composite_without_glass_or_neon_is_the_lit_render():
+    lit = np.random.default_rng(1).random((4, 4, 3))
+    assert np.array_equal(V.composite(lit), lit)
+
+
+def test_prop_view_names_match_the_lf_review_names():
+    assert [V.view_name("Lantern", v) for v in V.PROP_VIEWS] == [
+        "Lantern_front.png", "Lantern_three_quarter.png", "Lantern_top.png"]
+    assert V.PROP_VIEWS["top"] == V.TOP

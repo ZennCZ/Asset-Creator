@@ -6,6 +6,8 @@ Files in <asset>/renders/ (next to lf.render_review's <name>_front.png and <name
   <name>_silhouette_<view>.png       black on white, flat, no outline; view = front, side, three_quarter
   <name>_silhouettes_64.png          the three silhouettes cropped, each 64 px tall, side by side
 lf's own <name>_silhouette.png (three-quarter only) is removed so there is one silhouette naming.
+Voxel props (render_prop in blender_views.py): <name>_front / _three_quarter / _top
+composited from Workbench passes: glass at its asset.json transparency, neon flat-lit and brightened.
 """
 from __future__ import annotations
 
@@ -15,6 +17,12 @@ SILHOUETTES = {"front": (0.0, -1.0, 0.15), "side": (1.0, 0.0, 0.15), "three_quar
 TOP = ((0.0, 0.0, 1.0), (0.0, 1.0, 0.0))  # (direction, camera up)
 STRIP_HEIGHT = 64
 MAX_TILE_ASPECT = 4  # a strip tile is at most 4x as wide as tall
+# voxel props (render_prop): views of the whole prop, ID colours of the object-colour pass, neon gain
+PROP_VIEWS = {"front": ((0.0, -1.0, 0.15), WORLD_UP), "three_quarter": ((0.8, -1.0, 0.6), WORLD_UP), "top": TOP}
+ID_GLASS = (1.0, 0.0, 1.0)
+ID_NEON = (0.0, 1.0, 0.0)
+BACKGROUND = (0.20, 0.36, 0.67)   # review background (the voxel review sheet's blue)
+NEON_GAIN = 1.4
 
 
 def _norm(v):
@@ -97,3 +105,34 @@ def color_source(maps: list[str], has_vertex_colors: bool) -> str:
     if "color" in maps:
         return "TEXTURE"
     return "VERTEX" if has_vertex_colors else "MATERIAL"
+
+
+def view_name(name: str, view: str) -> str:
+    return f"{name}_{view}.png"
+
+
+def id_masks(rgb):
+    """(glass, neon) boolean masks from the object-colour pass (glass magenta, neon green, the rest not)."""
+    import numpy as np
+    a = np.asarray(rgb, dtype=float)
+    r, g, b = a[..., 0], a[..., 1], a[..., 2]
+    return (r > 0.5) & (b > 0.5) & (g < 0.35), (g > 0.5) & (r < 0.35) & (b < 0.35)
+
+
+def neon_boost(rgb):
+    import numpy as np
+    return np.clip(np.asarray(rgb, dtype=float) * NEON_GAIN, 0.0, 1.0)
+
+
+def composite(lit, behind=None, flat=None, glass=None, neon=None, transparency: float = 0.0):
+    """The review image: `lit` with `behind` (glass hidden) mixed in at `transparency` where glass is in front,
+    and the brightened `flat` render where neon is in front. Arrays (h, w, 3), masks (h, w)."""
+    import numpy as np
+    lit = np.asarray(lit, dtype=float)
+    out = lit.copy()
+    if behind is not None and glass is not None:
+        t = float(transparency)
+        out[glass] = lit[glass] * (1 - t) + np.asarray(behind, dtype=float)[glass] * t
+    if flat is not None and neon is not None:
+        out[neon] = neon_boost(np.asarray(flat, dtype=float)[neon])
+    return out
