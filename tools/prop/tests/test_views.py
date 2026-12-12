@@ -65,3 +65,9 @@ def test_strip_tile_width_is_capped_for_thin_crops():
     img = np.ones((200, 200)); img[100:101, 0:200] = 0   # 1 px tall line
     strip = V.make_strip([img], height=64, margin=2)
     assert strip.shape == (64, 4 * 60 + 4)
+
+
+def test_color_source_prefers_the_colour_map():
+    assert V.color_source(["color", "normal"], True) == "TEXTURE"
+    assert V.color_source([], True) == "VERTEX"
+    assert V.color_source(["normal"], False) == "MATERIAL"

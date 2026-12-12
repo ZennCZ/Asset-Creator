@@ -2,7 +2,8 @@
 
 Writes the report check.py evaluates (objects, lf gate, tris, classTarget/classCeiling from lf.BUDGETS, dims,
 origin, images, maps, materials) and the review renders in <asset>/renders/: lf.render_review's front and
-three-quarter views, then blender_views.render_extra (straight top view, 3 silhouettes, 64 px strip; see views.py).
+three-quarter views, then blender_views.render_extra (straight top view, 3 silhouettes, 64 px strip; see views.py),
+coloured by the colour map when the prop has one (views.color_source).
 """
 import json
 import sys
@@ -16,6 +17,7 @@ import fwjelaa_bpy as lf  # noqa: E402
 
 sys.path.insert(0, str(ROOT / "tools" / "prop"))
 import blender_views as BV  # noqa: E402
+import views  # noqa: E402
 
 asset, out = Path(sys.argv[sys.argv.index("--") + 1]), Path(sys.argv[sys.argv.index("--") + 2])
 meta = json.loads((asset / "asset.json").read_text(encoding="utf-8"))
@@ -45,6 +47,13 @@ if ob is not None:
                 if node.type == "TEX_IMAGE" and node.image:
                     report["images"].append(list(node.image.size))
                     report["maps"].append(node.label.lower() or node.image.name.split("_")[-1].split(".")[0].lower())
-    lf.render_review(ob, str(asset / "renders"))
-    BV.render_extra(ob, str(asset / "renders"))
+    colour_nodes = [n for s in ob.material_slots if s.material and s.material.use_nodes
+                    for n in s.material.node_tree.nodes if n.type == "TEX_IMAGE" and n.image
+                    and (n.label.lower() or n.image.name.split("_")[-1].split(".")[0].lower()) == "color"]
+    for n in colour_nodes:  # Workbench TEXTURE mode shows the active image node: make it the colour map
+        n.id_data.nodes.active = n
+    ca = getattr(ob.data, "color_attributes", None)
+    colour = views.color_source(report["maps"] if colour_nodes else [], bool(ca is not None and len(ca)))
+    lf.render_review(ob, str(asset / "renders"), color=colour)
+    BV.render_extra(ob, str(asset / "renders"), color=colour)
 out.write_text(json.dumps(report, indent=1), encoding="utf-8")

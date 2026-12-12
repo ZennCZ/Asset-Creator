@@ -89,3 +89,11 @@ def make_strip(images, height: int = STRIP_HEIGHT, margin: int = 2, gap: int = 4
             parts.append(np.ones((height, gap)))
         parts.append(t)
     return np.hstack(parts)
+
+
+def color_source(maps: list[str], has_vertex_colors: bool) -> str:
+    """Workbench colour for the review renders: the colour map when the prop has one (what Roblox shows), else its
+    vertex colours, else the flat material colour."""
+    if "color" in maps:
+        return "TEXTURE"
+    return "VERTEX" if has_vertex_colors else "MATERIAL"

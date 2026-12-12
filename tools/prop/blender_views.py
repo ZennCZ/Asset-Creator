@@ -35,14 +35,15 @@ def _save_grey(arr, path):
     bpy.data.images.remove(img)
 
 
-def render_extra(ob, out_dir, size=512):
+def render_extra(ob, out_dir, size=512, color=None):
     """Overwrites <name>_top.png with a straight top view, writes the three silhouettes and the 64 px strip,
     removes lf's <name>_silhouette.png. Returns {key: path}."""
     os.makedirs(out_dir, exist_ok=True)
     s = bpy.context.scene
     sh = s.display.shading
-    ca = getattr(ob.data, "color_attributes", None)
-    color = "VERTEX" if ca is not None and len(ca) else "MATERIAL"
+    if color is None:
+        ca = getattr(ob.data, "color_attributes", None)
+        color = "VERTEX" if ca is not None and len(ca) else "MATERIAL"
     prev = (s.render.engine, s.camera, s.render.resolution_x, s.render.resolution_y, s.render.filepath)
     prev_sh = (sh.light, sh.color_type, tuple(sh.single_color), sh.show_cavity, sh.show_object_outline)
     if s.world is None:
