@@ -147,3 +147,9 @@ def test_missing_prompt_id_errors(tmp_path):
         assert "Nope" in str(e.code)
     else:
         raise AssertionError("expected SystemExit")
+
+
+def test_template_option_replaces_default(tmp_path):
+    t = tmp_path / "prop.png"
+    t.write_bytes(b"x")
+    assert GS.with_template(["ref.png"], True, t) == [str(t), "ref.png"]

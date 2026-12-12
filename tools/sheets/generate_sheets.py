@@ -1,11 +1,12 @@
 """Generate concept sheets with Codex CLI, several at once.
 
-    python3 tools/sheets/generate_sheets.py work/assets/sheets/<slug> [Id ...] [--refs <style.png> ...] [--no-template] [--jobs 5]
+    python3 tools/sheets/generate_sheets.py work/assets/sheets/<slug> [Id ...] [--refs <style.png> ...] [--no-template] [--template T.png] [--jobs 5]
 
 Put the animal ids before --refs: --refs takes several values and would swallow them.
 Prompts: <sheet dir>/prompts/<Id>.md or <NN>_<Id>.md. Output: <sheet dir>/<Id>.png, logs in <sheet dir>/logs/.
 The blank template _attachments/sheet-template.png is always attached first (Codex fills image 1); --refs adds style
-references after it. --no-template leaves it out (e.g. to edit an existing sheet given as --refs).
+references after it. --no-template leaves it out (e.g. to edit an existing sheet given as --refs); --template uses another asset type's
+blank template (e.g. packs/prop/_templates/sheet-template.png).
 One sheet takes about 3–4 minutes. The user approves every sheet before modelling starts.
 """
 from __future__ import annotations
@@ -56,6 +57,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("ids", nargs="*")
     ap.add_argument("--refs", nargs="+", default=[], help="style reference images (the blank template goes first by itself)")
     ap.add_argument("--no-template", action="store_true", help="do not attach _attachments/sheet-template.png")
+    ap.add_argument("--template", type=Path, help="blank sheet template of the asset type (default: the animal one)")
     ap.add_argument("--jobs", type=int, default=5)
     args = ap.parse_args(argv)
     sheet_dir = Path(args.sheet_dir)
@@ -64,7 +66,7 @@ def main(argv: list[str] | None = None) -> int:
     if not jobs:
         print(f"no prompts found in {sheet_dir / 'prompts'}")
         return 1
-    refs = with_template(list(args.refs), not args.no_template)
+    refs = with_template(list(args.refs), not args.no_template, args.template)
 
     def run_job(job) -> int:
         try:
