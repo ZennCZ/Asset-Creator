@@ -48,6 +48,7 @@ def render_extra(ob, out_dir, size=512):
     if s.world is None:
         s.world = bpy.data.worlds.new("PropReviewWorld")
     prev_world = tuple(s.world.color)
+    prev_transparent = s.render.film_transparent
     hidden = [o for o in s.objects if o is not ob and not o.hide_render and o.type in {"MESH", "CURVE"}]
     for o in hidden:
         o.hide_render = True
@@ -77,6 +78,7 @@ def render_extra(ob, out_dir, size=512):
         sh.light, sh.color_type, sh.single_color = "FLAT", "SINGLE", (0, 0, 0)
         sh.show_cavity = sh.show_object_outline = False
         s.world.color = (1, 1, 1)
+        s.render.film_transparent = False  # else the silhouette background is transparent/black
         for view, d in V.SILHOUETTES.items():
             out[f"silhouette_{view}"] = shoot(d, V.WORLD_UP, V.silhouette_name(ob.name, view))
         strip = V.make_strip([_grey(out[f"silhouette_{v}"]) for v in V.SILHOUETTES])
@@ -85,6 +87,7 @@ def render_extra(ob, out_dir, size=512):
         Path(out_dir, V.lf_silhouette_name(ob.name)).unlink(missing_ok=True)
     finally:
         s.world.color = prev_world
+        s.render.film_transparent = prev_transparent
         sh.light, sh.color_type, sh.single_color, sh.show_cavity, sh.show_object_outline = prev_sh
         bpy.data.objects.remove(cam, do_unlink=True)
         for o in hidden:

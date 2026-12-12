@@ -9,7 +9,7 @@ tools/prop/views.py for the render files) and writes <asset>/gate.json:
     {"ok", "failures", "modelSha256", "measured": {tris, class, classTarget, classCeiling, styleTrisBudget,
      sizeStuds, dims, sizeWanted, collision, materials, textures, textureSizes, styleTextures, styleTextureSize,
      maps (pbr only)}}
-"measured" is missing when Blender did not finish. The blind raters score the budget criteria from it, so it
+"measured" is missing when Blender did not finish. Old renders/*.png are deleted before each run. The blind raters score the budget criteria from it, so it
 holds only measured values and gate inputs, nothing from the brief. make_asset_review.py refuses an asset without
 an ok gate.json.
 """
@@ -74,7 +74,7 @@ def measured(report: dict, asset: dict, budget: dict) -> dict:
     dims = [round(float(d), 2) for d in report["dims"]]
     m = {"tris": report["tris"], "class": asset.get("class", "small"),
          "classTarget": report.get("classTarget"), "classCeiling": report.get("classCeiling"),
-         "styleTrisBudget": list(budget["tris"]), "sizeStuds": max(dims), "dims": dims,
+         "styleTrisBudget": list(budget["tris"]), "sizeStuds": round(float(max(report["dims"])), 2), "dims": dims,
          "sizeWanted": float(asset["sizeStuds"]), "collision": asset.get("collision"),
          "materials": report.get("materials", 0), "textures": len(report["images"]),
          "textureSizes": [list(wh) for wh in report["images"]],
@@ -122,7 +122,8 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     asset = Path(args[0]).resolve()
     report_file = asset / "gate_report.json"
-    for stale in (asset / "gate.json", report_file):  # an old ok must not survive a new run
+    # an old ok, and old renders (e.g. of a renamed object), must not survive a new run
+    for stale in (asset / "gate.json", report_file, *(asset / "renders").glob("*.png")):
         stale.unlink(missing_ok=True)
     try:
         meta, model = _load_asset(asset)

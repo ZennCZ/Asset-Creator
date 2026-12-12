@@ -59,3 +59,9 @@ def test_strip_crops_each_silhouette_to_64_px():
 def test_strip_survives_an_empty_render():
     strip = V.make_strip([np.ones((10, 10))], height=64)
     assert strip.shape[0] == 64 and strip.min() == 1.0
+
+
+def test_strip_tile_width_is_capped_for_thin_crops():
+    img = np.ones((200, 200)); img[100:101, 0:200] = 0   # 1 px tall line
+    strip = V.make_strip([img], height=64, margin=2)
+    assert strip.shape == (64, 4 * 60 + 4)

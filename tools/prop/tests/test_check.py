@@ -163,3 +163,26 @@ def test_crashed_gate_has_no_measured(monkeypatch, tmp_path):
     monkeypatch.setattr(C.subprocess, "run", lambda cmd, **kw: Run(1))
     C.main([str(a)])
     assert "measured" not in gate(a)
+
+
+def test_sizestuds_rounds_the_unrounded_max():
+    m = C.measured(report(dims=[4.004, 4.006, 1.0]), ASSET, BUDGET)
+    assert m["sizeStuds"] == 4.01
+
+
+def test_measured_on_a_minimal_report():
+    r = {"tris": 10, "dims": [1.0, 1.0, 1.0], "images": []}
+    m = C.measured(r, dict(ASSET, style="pbr"), BUDGET)
+    assert m["classTarget"] is None and m["classCeiling"] is None
+    assert m["materials"] == 0 and m["maps"] == [] and m["textures"] == 0
+
+
+def test_stale_renders_are_removed_before_the_run(monkeypatch, tmp_path):
+    a = make_asset(tmp_path)
+    (a / "renders").mkdir()
+    (a / "renders" / "OldName_top.png").write_bytes(b"png")
+    (a / "renders" / "notes.txt").write_text("keep")
+    monkeypatch.setattr(CFG, "blender", lambda: "blender")
+    monkeypatch.setattr(C.subprocess, "run", lambda cmd, **kw: Run(1))
+    C.main([str(a)])
+    assert not (a / "renders" / "OldName_top.png").exists() and (a / "renders" / "notes.txt").exists()

@@ -14,6 +14,7 @@ WORLD_UP = (0.0, 0.0, 1.0)
 SILHOUETTES = {"front": (0.0, -1.0, 0.15), "side": (1.0, 0.0, 0.15), "three_quarter": (0.8, -1.0, 0.6)}
 TOP = ((0.0, 0.0, 1.0), (0.0, 1.0, 0.0))  # (direction, camera up)
 STRIP_HEIGHT = 64
+MAX_TILE_ASPECT = 4  # a strip tile is at most 4x as wide as tall
 
 
 def _norm(v):
@@ -70,7 +71,7 @@ def _box_matrix(n_in: int, n_out: int):
 
 def make_strip(images, height: int = STRIP_HEIGHT, margin: int = 2, gap: int = 4):
     """Grey images (1 = white, rows top-down) -> one strip: each cropped to its dark shape, scaled to `height`
-    px tall (area average, so it reads as the shape would at that size) with `margin` white px, `gap` px apart."""
+    px tall (area average, so it reads as the shape would at that size; at most MAX_TILE_ASPECT x as wide) with `margin` white px, `gap` px apart."""
     import numpy as np
     tiles = []
     for img in images:
@@ -79,7 +80,7 @@ def make_strip(images, height: int = STRIP_HEIGHT, margin: int = 2, gap: int = 4
         if len(rows):
             img = img[rows.min():rows.max() + 1, cols.min():cols.max() + 1]
         inner = height - 2 * margin
-        w = max(1, round(img.shape[1] * inner / img.shape[0]))
+        w = min(max(1, round(img.shape[1] * inner / img.shape[0])), MAX_TILE_ASPECT * inner)  # thin crops
         tile = _box_matrix(img.shape[0], inner) @ img @ _box_matrix(img.shape[1], w).T
         tiles.append(np.pad(tile, margin, constant_values=1.0))
     parts = []
