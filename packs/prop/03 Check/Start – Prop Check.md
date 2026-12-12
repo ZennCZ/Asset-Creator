@@ -30,7 +30,7 @@ python3 tools/review/review_median.py "work/assets/prop/<slug>" --round 1 --log 
 
 **Fix round** (at most 2): send `review/round<N>/fix.md` to the same builder with the fix part of `_templates/Builder dispatch.md`; it fixes only what is named, runs the gate, and you run `make_asset_review.py --round <N+1>` and the raters again. After two rounds below 8.5 the user decides (accept, change the brief, or drop).
 
-**Export and install:** [[Start – Exports]] for the files, [[Start – Roblox]] for the upload (only after the user's Restricted confirmation) and the install: a MeshPart from `model.fbx`, `CollisionFidelity` = `asset.json` `collision`, anchored where it stands; PBR maps go on a SurfaceAppearance (`ColorMap`, `NormalMap`, `RoughnessMap`, `MetalnessMap`).
+**Export and install:** `python3 tools/prop/export.py work/assets/prop/<slug>` writes FBX, GLB and OBJ (+ texture) to `work/exports/prop/<slug>/` and prints `EXPORT OK` (only for the model the gate passed; it re-imports the GLB and refuses local folder names) [Measured, Tidewood Chest 2026-12-12]; [[Start – Exports]] for other engines, [[Start – Roblox]] for the upload (only after the user's Restricted confirmation) and the install: a MeshPart from `model.fbx`, `CollisionFidelity` = `asset.json` `collision`, anchored where it stands; PBR maps go on a SurfaceAppearance (`ColorMap`, `NormalMap`, `RoughnessMap`, `MetalnessMap`).
 
 ## Common mistakes
 - **Grading before the gate.** Raters see only the gate's renders; a missing or failed `gate.json` blocks the review pack.
