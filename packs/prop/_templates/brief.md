@@ -28,6 +28,8 @@ least as good as the voxel animals of Catching Animals.
 - Parts by role: opaque parts (one object `<<Name>>`, more pages → `<<Name>>_P2`…), `"glass": true` parts
   (`<<Name>>_Glass`: <<the glass parts or "none">>), `"neon": true` parts (`<<Name>>_Neon`: <<the glowing parts or "none">>).
 - Light: <<none | {"type": "PointLight", "color": "#RRGGBB", "range": 8, "brightness": 1.5, "at": "<<Name>>_Neon"}>>.
+- Effects: `"fx"` in the `"prop"` block: <<effects or "none">> (fields of `packs/animal/06 VFX/Effect kinds.md`,
+  `part` = an object above; `rate` = always on, `burst` / light `flash` = fired by game code; no `motion`).
 
 ## Look
 - <<the prop in one line: what it is, where it stands, the mood>>.

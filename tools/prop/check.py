@@ -15,7 +15,8 @@ an ok gate.json.
 Style voxel (tools/voxel/blender_prop.py output): several objects
 (<Name>, <Name>_P<k>, <Name>_Glass, <Name>_Neon), no lf gate (voxel quads are not welded); per object one material,
 <= 20000 tris, transforms applied; the whole prop in the voxel budget; pale glass, glass transparency 0.2-0.7, the
-light's fields (tools/prop/voxel_prop.py). "measured" adds objects, pages, glass, neon, light.
+light's fields, the effects in "fx" (tools/prop/voxel_prop.py). "measured" adds objects, pages, glass, neon, light,
+fx (effect names).
 """
 from __future__ import annotations
 
@@ -82,6 +83,7 @@ def evaluate_voxel(report: dict, asset: dict, budget: dict) -> list[str]:
     fails += _fit(report, asset) + _textures(report, budget)
     fails += VP.glass_problems(name, objects, asset.get("glass"), report.get("glass"))
     fails += VP.light_problems(asset.get("light"), objects)
+    fails += VP.fx_problems(asset.get("fx") or [], objects, light=asset.get("light"))
     return fails
 
 
@@ -132,6 +134,8 @@ def measured(report: dict, asset: dict, budget: dict) -> dict:
                       if f"{name}_Glass" in objects else None)
         m["neon"] = f"{name}_Neon" in objects
         m["light"] = (asset.get("light") or {}).get("type")
+        fx = asset.get("fx") or []
+        m["fx"] = [e.get("name") for e in fx if isinstance(e, dict)] if isinstance(fx, list) else []
     return m
 
 

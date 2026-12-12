@@ -63,3 +63,100 @@ def test_light_rules():
         "light brightness 20 outside 0–10 (> 0)",
         "light at Lantern_Flame: not an object of the prop (have Lantern, Lantern_Glass, Lantern_Neon)"]
     assert VP.light_problems("PointLight", OBJS) == ["light must be an object {type, color, range, brightness, at}"]
+
+
+# ---- effects as data (asset.json "fx", 2026-12-12)
+
+EMBERS = {"name": "FxEmbers", "part": "Lantern_Neon", "kind": "glowspores", "color": "#FFB46B", "rate": 6}
+GLOW = {"name": "FxGlow", "part": "Lantern_Neon", "kind": "light", "color": "#FFB46B", "range": 8,
+        "brightness": 1.5, "pulse": 3}
+CHEST = ["Chest", "Chest_P2", "Chest_Neon"]
+GLINT = {"name": "FxGlint", "part": "Chest_Neon", "kind": "glint", "color": "#FFD966", "rate": 4, "dir": "Top"}
+OPEN = {"name": "FxOpen", "part": "Chest", "kind": "sunburst", "color": "#FFD966", "burst": 24, "scale": 1.5,
+        "surface": True}
+FLASH = {"name": "FxOpenLight", "part": "Chest", "kind": "light", "color": "#FFE9A8", "range": 12,
+         "brightness": 2, "flash": 0.4}
+
+
+def test_fx_kinds_are_the_static_kinds():
+    assert "flowertrail" not in VP.FX_KINDS
+    assert set(VP.FX_KINDS) == {"light", "sparkle", "puff", "dirt", "glowspores", "dew", "petals", "bloom",
+                                "sunburst", "glint"}
+
+
+def test_good_lantern_and_chest_fx_pass():
+    assert VP.fx_problems([], OBJS) == []
+    assert VP.fx_problems([GLOW, EMBERS], OBJS) == []
+    assert VP.fx_problems([GLINT, OPEN, FLASH], CHEST) == []
+    petals = {"name": "FxPetals", "part": "Chest", "kind": "petals", "color": "#F4A6C0", "burst": 12,
+              "texture": "petal.png"}
+    assert VP.fx_problems([petals], CHEST) == []
+
+
+def test_fx_shape_errors():
+    assert VP.fx_problems({"name": "FxA"}, OBJS) == ["fx must be a list of effect objects, got dict"]
+    assert VP.fx_problems(["FxA"], OBJS) == ["fx entry 1 must be an object {name, part, kind, color, ...}"]
+
+
+def test_fx_name_part_kind_color():
+    bad = dict(EMBERS, name="Embers", part="Lantern_Flame", kind="flowertrail", color="orange")
+    assert VP.fx_problems([bad], OBJS) == [
+        "fx Embers: name must start with Fx",
+        "fx Embers: part Lantern_Flame is not an object of the prop (have Lantern, Lantern_Glass, Lantern_Neon)",
+        "fx Embers: kind flowertrail is not a prop kind (light, sparkle, puff, dirt, glowspores, dew, petals, "
+        "bloom, sunburst, glint; flowertrail needs a motion)",
+        "fx Embers: color 'orange' must be #RRGGBB"]
+    assert VP.fx_problems([EMBERS, dict(EMBERS, rate=2)], OBJS) == ["fx FxEmbers: name used twice"]
+    assert VP.fx_problems([dict(EMBERS, name=None)], OBJS)[0] == "fx None: name must start with Fx"
+
+
+def test_fx_particle_burst_or_rate():
+    both = dict(EMBERS, burst=12)
+    neither = {k: v for k, v in EMBERS.items() if k != "rate"}
+    msg = ('needs exactly one of "burst" (6–40, fired by game code with :Emit) or "rate" '
+           '(> 0 and ≤ 16 per second, always on)')
+    assert VP.fx_problems([both], OBJS) == [f"fx FxEmbers: {msg}"]
+    assert VP.fx_problems([neither], OBJS) == [f"fx FxEmbers: {msg}"]
+    assert VP.fx_problems([dict(OPEN, burst=4)], CHEST) == ["fx FxOpen: burst 4 outside 6–40"]
+    assert VP.fx_problems([dict(OPEN, burst=12.5)], CHEST) == ["fx FxOpen: burst 12.5 outside 6–40"]
+    assert VP.fx_problems([dict(EMBERS, rate=20)], OBJS) == ["fx FxEmbers: rate 20 outside 0–16 (> 0)"]
+    assert VP.fx_problems([dict(EMBERS, rate=0)], OBJS) == ["fx FxEmbers: rate 0 outside 0–16 (> 0)"]
+    assert VP.fx_problems([dict(EMBERS, motion="run")], OBJS) == [
+        'fx FxEmbers: props have no motions: remove "motion" ("rate" is always on, "burst" is fired by game code)']
+
+
+def test_fx_optional_fields():
+    bad = dict(EMBERS, dir="Up", scale=0, surface="yes", texture="x.png")
+    assert VP.fx_problems([bad], OBJS) == [
+        "fx FxEmbers: dir Up must be one of Top, Front, Back, Left, Right, Bottom",
+        "fx FxEmbers: scale 0 must be a number > 0",
+        "fx FxEmbers: surface must be true or false",
+        "fx FxEmbers: texture is only for petals, bloom"]
+    assert VP.fx_problems([dict(EMBERS, range=8)], OBJS) == ["fx FxEmbers: range is not a field of kind glowspores"]
+
+
+def test_fx_light_rules():
+    assert VP.fx_problems([dict(GLOW, range=0, brightness=20)], OBJS) == [
+        "fx FxGlow: range 0 outside 0–60 studs (> 0)",
+        "fx FxGlow: brightness 20 outside 0–10 (> 0)"]
+    both = dict(GLOW, flash=0.4)
+    neither = {k: v for k, v in GLOW.items() if k != "pulse"}
+    msg = 'needs exactly one of "pulse" (seconds, always on) or "flash" (seconds, fired by game code)'
+    assert VP.fx_problems([both], OBJS) == [f"fx FxGlow: {msg}"]
+    assert VP.fx_problems([neither], OBJS) == [f"fx FxGlow: {msg}"]
+    assert VP.fx_problems([dict(GLOW, pulse=0)], OBJS) == ["fx FxGlow: pulse 0 must be seconds > 0"]
+    assert VP.fx_problems([dict(GLOW, rate=4, dir="Top")], OBJS) == [
+        "fx FxGlow: rate is not a field of kind light", "fx FxGlow: dir is not a field of kind light"]
+
+
+def test_fx_phone_budget():
+    lights = [dict(GLOW, name=f"FxGlow{i}") for i in range(2)]
+    assert VP.fx_problems(lights, OBJS) == []
+    assert VP.fx_problems(lights, OBJS, light=LIGHT) == [
+        'phone budget: 3 lights (2 in fx + asset.json "light"), at most 2']
+    assert VP.fx_problems(lights + [dict(GLOW, name="FxGlow2")], OBJS) == [
+        "phone budget: 3 lights (3 in fx), at most 2"]
+    streams = [dict(EMBERS, name=f"FxE{i}", rate=10) for i in range(4)]
+    assert VP.fx_problems(streams, OBJS) == [
+        "phone budget: 4 always-on emitters (rate), at most 3: make some a burst",
+        "phone budget: rates add up to 40 per second, at most 24"]

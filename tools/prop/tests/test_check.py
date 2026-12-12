@@ -250,3 +250,19 @@ def test_real_voxel_budget_allows_six_textures():
     import packs as PK
     assert PK.load_styles()["voxel"]["budgets"]["prop"] == {"tris": [100, 8000], "textures": 6,
                                                              "textureSize": 1024}
+
+
+def test_voxel_fx_are_checked_and_measured():
+    fx = [{"name": "FxGlow", "part": "Lantern_Neon", "kind": "light", "color": "#FFB46B", "range": 8,
+           "brightness": 1.5, "pulse": 3},
+          {"name": "FxEmbers", "part": "Lantern_Neon", "kind": "glowspores", "color": "#FFB46B", "rate": 6}]
+    asset = dict(VOX_ASSET, fx=fx)
+    assert C.evaluate(vox_report(), asset, VOX_BUDGET) == []
+    assert C.measured(vox_report(), asset, VOX_BUDGET)["fx"] == ["FxGlow", "FxEmbers"]
+    assert C.measured(vox_report(), VOX_ASSET, VOX_BUDGET)["fx"] == []
+    assert "fx" not in C.measured(report(), ASSET, BUDGET)
+    bad = dict(VOX_ASSET, fx=[dict(fx[1], part="Lantern_Flame"), dict(fx[0], name="FxGlow2"),
+                              dict(fx[0], name="FxGlow3")])
+    fails = C.evaluate(vox_report(), bad, VOX_BUDGET)
+    assert any(f.startswith("fx FxEmbers: part Lantern_Flame is not an object") for f in fails)
+    assert 'phone budget: 3 lights (2 in fx + asset.json "light"), at most 2' in fails

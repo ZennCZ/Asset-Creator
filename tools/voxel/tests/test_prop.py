@@ -285,6 +285,30 @@ def test_write_outputs_merges_asset_json(tmp_path):
         "atlas.png", "atlas_p2.png", "atlas_p3.png"]
 
 
+def test_fx_round_trip_spec_to_asset_json(tmp_path):
+    fx = [{"name": "FxGlow", "part": "MiniLantern_Neon", "kind": "light", "color": "#FFB46B", "range": 8,
+           "brightness": 1.5, "pulse": 3}]
+    (tmp_path / "asset.json").write_text(json.dumps({"pack": "prop", "fx": [{"name": "FxOld"}]}))
+    spec = lantern()
+    spec["prop"]["fx"] = fx
+    spec_file = tmp_path / "spec.json"
+    spec_file.write_text(json.dumps(spec))
+    voxlib.write_outputs(spec_file, tmp_path)
+    assert json.loads((tmp_path / "asset.json").read_text())["fx"] == fx
+    del spec["prop"]["fx"]  # the spec drops fx: the stale list goes too
+    spec_file.write_text(json.dumps(spec))
+    voxlib.write_outputs(spec_file, tmp_path)
+    assert "fx" not in json.loads((tmp_path / "asset.json").read_text())
+
+
+@pytest.mark.parametrize("fx", [{"name": "FxA"}, "FxA", ["FxA"], [{"name": "FxA"}, 3]])
+def test_fx_must_be_a_list_of_objects(fx):
+    s = lantern()
+    s["prop"]["fx"] = fx
+    with pytest.raises(ValueError, match=r"prop.fx must be a list of effect objects"):
+        voxlib.prop_spec(s)
+
+
 def test_asset_fields_default_glass_and_drop_stale_keys():
     spec = lantern()
     del spec["prop"]["glass"], spec["prop"]["light"]

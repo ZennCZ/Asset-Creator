@@ -30,6 +30,7 @@ Before: [[Start – Prop Brief]] (approved sheet and size). After: [[Start – P
 - **Pages:** `maxAtlas` is always 1024; the build tries `pixelsPerCell` 12 → 8 and prints `PIXELS_PER_CELL`. More than 4 opaque pages fails: split the prop or raise the grid. Every page is its own MeshPart in Roblox, so no texture is ever shrunk.
 - **Glass:** parts with `"glass": true` go to `<Name>_Glass`. Only pale cells (lightness ≥ 0.6, saturation ≤ 0.35) and a 1-cell white highlight; transparency 0.2–0.7 (default 0.4). Glass casts no AO on what is behind it.
 - **Neon and light:** parts with `"neon": true` go to `<Name>_Neon`, only the glowing cells (flame, embers), painted without AO. A light: `"light": {"type": "PointLight", "color": "#FFB46B", "range": 8, "brightness": 1.5, "at": "<Name>_Neon"}` (range 0–60, brightness 0–10, `at` an object of the prop).
+- **Effects:** particles and lights are data, not cells: `"fx": [...]` in the spec's `"prop"` block goes into `asset.json` `fx` with the same fields as the animals ([[Effect kinds]]), `part` = an object of the prop (`<Name>`, `<Name>_P<k>`, `<Name>_Glass`, `<Name>_Neon`). `rate` = always on (embers, a glint), `burst` / light `flash` = fired by game code (a chest opening); no `motion`, no `flowertrail`. Follow the house rules of [[Start – VFX]]; phone budget [Rule of thumb]: ≤ 2 lights with `light`, ≤ 3 `rate` emitters, rates ≤ 24 per second in all. The gate checks every field.
 - **Look:** 3 tones per colour, chamfered `rbox` silhouettes, AO curve 1.0/0.9/0.8/0.7, colours a little darker than they look right in Blender (the Roblox sun brightens them ≈ 1.5×); see [[Recipes – Props]].
 - **Budget:** each object ≤ 20,000 tris, the whole prop ≤ 8000; at most 6 textures (≤ 4 opaque pages + glass + neon), each ≤ 1024 px.
 
@@ -57,5 +58,6 @@ python3 tools/review/timing.py stop "work/assets/prop/<slug>"
 - [ ] `spec_gen.py` + `spec.json` with `"kind": "prop"` and the `"prop"` block from the approved brief
 - [ ] Longest side 40–80 cells, at most 4 opaque pages, `PIXELS_PER_CELL` noted
 - [ ] Glass pale with a highlight, neon only glowing cells, light `at` = `<Name>_Neon`
+- [ ] Effects (if any) in the `"prop"` block `fx`: `part` an object of the prop, `rate` or `burst` / `pulse` or `flash`, within the phone budget
 - [ ] `model.blend`, `model.fbx`, `asset.json` fields written by the build, no SIZE WARNING
 - [ ] `tools/prop/check.py` prints `PROP OK`; the renders match the sheet

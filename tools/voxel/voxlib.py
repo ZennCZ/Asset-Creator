@@ -27,13 +27,14 @@ that part's texels on its page (same packing, AO, jitter) -> face_<Name>.png + f
 "ownPage" every output is exactly as before.
 Props (2026-12-12): "kind": "prop" builds one static prop, no rig. Parts need only "name" and "shapes" (parent
 defaults to Root, pivot to [0, 0, 0]); a part may set "glass": true or "neon": true (a mirrorOf part inherits it).
-Top-level "prop": {"sizeStuds", "class", "collision", "symmetric"?, "glass": {"transparency"}?, "light"?} comes from
-the approved brief. The build: longest side 32-96 cells (fails with the grid that fits; aim 40-80), "maxAtlas" is
-always 1024, pixelsPerCell is tried 12 -> 8 (the spec's value is the first try) until every part fits and the opaque
-parts need at most 4 pages; all glass parts share one page, all neon parts one page. Glass parts cast no AO, neon
-parts take none. rig.json gets "kind", part "role", page "role" and "objects" ([{name, page, role, parts}]: <Id>,
-<Id>_P2.., <Id>_Glass, <Id>_Neon); write_outputs merges name, sizeStuds, class, collision, symmetric, model, glass,
-light into the folder's asset.json. Without "kind" every output is exactly as before.
+Top-level "prop": {"sizeStuds", "class", "collision", "symmetric"?, "glass": {"transparency"}?, "light"?, "fx"?}
+comes from the approved brief ("fx": effects as data, checked by the prop gate). The build: longest side 32-96
+cells (fails with the grid that fits; aim 40-80), "maxAtlas" is always 1024, pixelsPerCell is tried 12 -> 8 (the
+spec's value is the first try) until every part fits and the opaque parts need at most 4 pages; all glass parts
+share one page, all neon parts one page. Glass parts cast no AO, neon parts take none. rig.json gets "kind", part
+"role", page "role" and "objects" ([{name, page, role, parts}]: <Id>, <Id>_P2.., <Id>_Glass, <Id>_Neon);
+write_outputs merges name, sizeStuds, class, collision, symmetric, model, glass, light, fx into the folder's
+asset.json. Without "kind" every output is exactly as before.
 """
 from __future__ import annotations
 
@@ -486,7 +487,7 @@ class PropFit(ValueError):
 
 
 def prop_block_problems(block: dict) -> list[str]:
-    """One actionable line per bad value in the spec's "prop" block (sizeStuds, glass.transparency)."""
+    """One actionable line per bad value in the spec's "prop" block (sizeStuds, glass.transparency, fx shape)."""
     out = []
     size = block.get("sizeStuds")
     if isinstance(size, bool) or not isinstance(size, (int, float)) or not size > 0:
@@ -498,6 +499,10 @@ def prop_block_problems(block: dict) -> list[str]:
         lo, hi = PROP_GLASS_RANGE
         if isinstance(t, bool) or not isinstance(t, (int, float)) or not lo <= t <= hi:
             out.append(f'prop.glass must be {{"transparency": {lo}–{hi}}} (0.4 if unsure), got {glass!r}')
+    fx = block.get("fx")
+    if fx is not None and not (isinstance(fx, list) and all(isinstance(e, dict) for e in fx)):
+        out.append(f"prop.fx must be a list of effect objects (fields: packs/animal/06 VFX/Effect kinds.md; "
+                   f"the gate checks them), got {fx!r}")
     return out
 
 
@@ -624,17 +629,19 @@ def prop_asset_fields(spec: dict, rig: dict) -> dict:
                                                                                 PROP_GLASS_DEFAULT))}
     if block.get("light") is not None:
         fields["light"] = dict(block["light"])
+    if block.get("fx") is not None:
+        fields["fx"] = [dict(e) for e in block["fx"]]
     return fields
 
 
 def write_prop_asset(out_dir: Path, spec: dict, rig: dict) -> list[str]:
-    """Merge prop_asset_fields into <out_dir>/asset.json (keeps pack / style / slug; drops a stale glass / light).
+    """Merge prop_asset_fields into <out_dir>/asset.json (keeps pack / style / slug; drops a stale glass / light / fx).
     Returns warnings (built size vs prop.sizeStuds)."""
     f = out_dir / "asset.json"
     meta = json.loads(f.read_text(encoding="utf-8")) if f.is_file() else {}
     if not isinstance(meta, dict):
         raise ValueError(f"{f}: must hold a JSON object")
-    meta = {k: v for k, v in meta.items() if k not in ("glass", "light")}
+    meta = {k: v for k, v in meta.items() if k not in ("glass", "light", "fx")}
     meta.update(prop_asset_fields(spec, rig))
     f.write_text(json.dumps(meta, indent=1) + "\n", encoding="utf-8")
     built, want = max(rig["root"]["size"]), meta["sizeStuds"]

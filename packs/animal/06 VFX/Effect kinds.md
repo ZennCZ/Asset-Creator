@@ -2,7 +2,7 @@
 tags: [vfx, effects, fx, kinds, particles, lights]
 stage: 06 VFX
 summary: The fx fields of animals.json and the eleven effect kinds the installer can build.
-updated: 2026-12-01
+updated: 2026-12-12
 ---
 # Effect kinds
 
@@ -37,6 +37,8 @@ updated: 2026-12-01
 | `sunburst` | a short golden flash of glints | a Legendary's big moment |
 | `glint` | a few warm star glints that pop and shrink | a wink, a sudden idea |
 | `flowertrail` | small flowers growing on the ground behind a runner (texture, `motion`) | a magical walker |
+
+Props use the same fields in `asset.json` `fx` with `part` = an object of the prop, `range` in studs, no `motion` and no `flowertrail` (see [[Start – Prop Build]]).
 
 [Measured] ranges used so far: bursts 6–40, rates 6–16, light range 0.6–0.9 × height, brightness 1–2, pulse 2.4–3.6 s.
 
