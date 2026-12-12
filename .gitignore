@@ -11,6 +11,8 @@
 /pipeline.config.json
 # Generated per user (enabled packs, own notes)
 /ROUTER.md
+# Written by the prop kit adapter (tools/prop/kit_config.py)
+third_party/fwjelaa/*/config.json
 # Internal design docs (contain local paths); review before making the repo public
 /docs/superpowers/
 

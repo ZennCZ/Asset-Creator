@@ -10,6 +10,12 @@ This vault was made while building the Roblox game Catching Animals: its tools, 
 - **quality-score rubrics** (`third_party/quality-score/rubrics/model.md`, `animation.md`, `vfx.md`) from the
   **fwjelaa vault** by fwjelaa (FWJ STUDIOS), unchanged, under CC BY 4.0. The creature addendum
   `tools/review/rubrics/animation-creature-addendum.md` is ours.
+- **make-model kit** (`third_party/fwjelaa/make-model/`) from the **fwjelaa vault** by fwjelaa (FWJ STUDIOS): the
+  picture → Roblox model pipeline, without its example images. © 2026 fwjelaa (FWJ STUDIOS); included with the
+  author's permission.
+- **blender-modeling kit** (`third_party/fwjelaa/blender-modeling/`) from the **fwjelaa vault** by fwjelaa
+  (FWJ STUDIOS): Blender helpers with a quality gate and their research notes. © 2026 fwjelaa (FWJ STUDIOS);
+  included with the author's permission; notes CC BY 4.0.
 
 - **fwjelaa vault** by fwjelaa (FWJ STUDIOS): the Luau check hook (`_tools/hooks/fwjelaa/`) and ideas for
   thumbnails and modelling notes (notes marked "after fwjelaa vault"). Used with the author's permission; the notes

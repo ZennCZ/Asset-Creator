@@ -127,3 +127,14 @@ def test_paths_must_stay_inside_the_vault(make_vault):
     probs = PK.problems(root)
     assert "packs/prop/pack.json: sheetPrompt /etc/x must be a path inside the vault" in probs
     assert "packs/prop/pack.json: tools ../outside must be a path inside the vault" in probs
+
+
+def test_every_kit_has_licence_and_no_upload_call_in_vault_tools():
+    root = PK.ROOT
+    for pid, p in PK.load_packs().items():
+        for kit in p["kit"]:
+            assert (root / kit).is_dir(), kit
+            assert (root / "third_party/fwjelaa/LICENSE.md").is_file()
+    for py in (root / "tools").rglob("*.py"):
+        text = py.read_text(encoding="utf-8")
+        assert "upload_all.py" not in text and "upload_asset.py" not in text, py
