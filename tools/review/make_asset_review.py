@@ -23,38 +23,65 @@ sys.path.insert(0, str(ROOT / "_tools"))
 import packs as PK  # noqa: E402
 
 
+META_KEYS = ("pack", "style", "slug")
+
+
 def addendum(style: str) -> str:
-    return PK.load_styles(ROOT)[style]["rubricAddendum"]
+    styles = PK.load_styles(ROOT)
+    if style not in styles:
+        raise SystemExit(f"asset.json: unknown style {style}; styles: {', '.join(sorted(styles))}")
+    return styles[style]["rubricAddendum"]
+
+
+def read_meta(asset: Path) -> dict:
+    f = asset / "asset.json"
+    try:
+        meta = json.loads(f.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        raise SystemExit(f"{f}: missing; build_prompt.py writes it") from None
+    except json.JSONDecodeError as e:
+        raise SystemExit(f"{f}: not valid JSON ({e})") from None
+    if not isinstance(meta, dict) or any(not isinstance(meta.get(k), str) or not meta[k] for k in META_KEYS):
+        raise SystemExit(f"{f}: needs the text keys {', '.join(META_KEYS)}")
+    return meta
 
 
 def write_pack(asset: Path, n, kinds: list[str]) -> Path:
-    asset = Path(asset)
+    asset = Path(asset).resolve()
     gate = asset / "gate.json"
     if not gate.is_file() or json.loads(gate.read_text(encoding="utf-8")).get("ok") is not True:
         raise SystemExit(f"{gate}: missing or not ok; run the pack's gate first")
     bad = [k for k in kinds if k not in rm.KINDS]
     if bad or not kinds:
         raise SystemExit(f"kinds {kinds}: known {', '.join(rm.KINDS)}")
-    meta = json.loads((asset / "asset.json").read_text(encoding="utf-8"))
+    meta = read_meta(asset)
+    style_addendum = addendum(meta["style"])
+    evidence = sorted((asset / "renders").glob("*.png"))
+    if not evidence:
+        raise SystemExit(f"{asset / 'renders'}: no evidence images (*.png); render them first")
     out = rm.round_dir(asset, n)
     out.mkdir(parents=True, exist_ok=True)
-    evidence = sorted(p.relative_to(asset).as_posix() for p in (asset / "renders").glob("*.png"))
     rubrics = "\n".join(f"- `{MR.rubric_path(k)}`" for k in kinds)
-    text = f"""# Blind review: {meta['slug']} ({meta['pack']}, style {meta['style']})
-
-You did not make this asset. Judge only the evidence against the rubric; never guess intent.
-Asset folder: `{asset}` (quote paths). Read the rubrics:
+    files = "\n".join(f"- `{p}`" for p in [gate, *evidence])
+    text = f"""You are blind reviewer r<k> (k is given in the task message) of the {meta['pack']} `{meta['slug']}`
+(style {meta['style']}). You did not make this asset. Judge only the evidence against the rubric; never guess intent.
+Project root: `{ROOT}/` (quote paths). Read the rubrics:
 {rubrics}
-- `{addendum(meta['style'])}` (style addendum: read it with the rubric)
+- `{style_addendum}` (style addendum: read it with the rubric)
 
-Evidence: `gate.json` (hard gates, already passed) and the images:
-{chr(10).join(f'- `{e}`' for e in evidence)}
+Score ONLY from this evidence (open the images; do not open any other file, edit nothing else):
+{files}
+`gate.json` holds the hard gates, already passed. Do not open the asset's brief.md, prompts/, asset.json or any other
+file in its folder.
 
-Write your answer as JSON to `review/round{rm.round_name(n)}/r<k>.json` (k = your reviewer number), exactly this shape,
-each criterion 0, 1 or 2:
+Give every criterion of every rubric 0, 1 or 2, with one line of evidence per criterion.
+Write your answer as JSON to `{out}/r<k>.json` (only that file), exactly this shape: replace every 0 by your
+score as a JSON number 0, 1 or 2 (not a string), keep every criterion, one note per criterion:
 ```json
 {json.dumps(MR.schema(kinds), indent=1)}
 ```
+Then reply with the file path and your totals (10 x sum(w * p / 2) / sum(w), to 0.1, never rounded up) per rubric.
+The files of the other reviewers are round{rm.round_name(n)}/r<k>.json too: do not read them.
 """
     (out / "prompt.md").write_text(text, encoding="utf-8")
     (out / "pack.json").write_text(json.dumps({"kinds": kinds, "asset": meta}, indent=1), encoding="utf-8")

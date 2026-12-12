@@ -61,3 +61,47 @@ def test_asset_json_keeps_builder_keys(tmp_path, monkeypatch):
     monkeypatch.setattr(BP, "_style", lambda r, s: STYLE)
     BP.main(["prop", "lowpoly", str(brief)], root=root)
     assert json.loads((brief.parent / "asset.json").read_text())["sizeStuds"] == 4
+
+
+def test_comments_do_not_join_lines(tmp_path):
+    root, brief = vault(tmp_path)
+    (root / PACK["sheetPrompt"]).write_text("text <!-- c -->\nNext\n<!-- full\nline -->\nLast\n", encoding="utf-8")
+    text, _ = BP.assemble(root, PACK, STYLE, "", [])
+    assert text == "text\nNext\nLast\n"
+
+
+def fake(monkeypatch):
+    monkeypatch.setattr(BP, "_pack", lambda r, t: PACK)
+    monkeypatch.setattr(BP, "_style", lambda r, s: STYLE)
+
+
+@pytest.mark.parametrize("where", ["elsewhere/oak-chest", "work/assets/map/oak-chest", "work/assets/prop"])
+def test_brief_must_sit_in_its_asset_folder(tmp_path, monkeypatch, where):
+    root, _ = vault(tmp_path)
+    fake(monkeypatch)
+    brief = root / where / "brief.md"
+    brief.parent.mkdir(parents=True, exist_ok=True)
+    brief.write_text("x", encoding="utf-8")
+    with pytest.raises(SystemExit, match="work/assets/prop/<slug>"):
+        BP.main(["prop", "lowpoly", str(brief)], root=root)
+    assert not (brief.parent / "asset.json").exists()
+
+
+def test_out_must_stay_in_the_asset_folder(tmp_path, monkeypatch):
+    root, brief = vault(tmp_path)
+    fake(monkeypatch)
+    with pytest.raises(SystemExit, match="--out"):
+        BP.main(["prop", "lowpoly", str(brief), "--out", str(root / "elsewhere.md")], root=root)
+    with pytest.raises(SystemExit, match="--out"):
+        BP.main(["prop", "lowpoly", str(brief), "--out", str(brief.parent / ".." / "x.md")], root=root)
+    assert BP.main(["prop", "lowpoly", str(brief), "--out", str(brief.parent / "p" / "x.md")], root=root) == 0
+    assert (brief.parent / "p" / "x.md").is_file()
+
+
+def test_invalid_asset_json_is_a_clear_error(tmp_path, monkeypatch):
+    root, brief = vault(tmp_path)
+    fake(monkeypatch)
+    for bad in ("{not json", "[1, 2]"):
+        (brief.parent / "asset.json").write_text(bad, encoding="utf-8")
+        with pytest.raises(SystemExit, match="asset.json"):
+            BP.main(["prop", "lowpoly", str(brief)], root=root)
