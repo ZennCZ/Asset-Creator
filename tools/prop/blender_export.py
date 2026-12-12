@@ -1,7 +1,10 @@
 """Inside Blender: blender -b --factory-startup --python tools/prop/blender_export.py -- <model.blend> <Name> <out> <report.json>
 
 Writes <Name>.fbx / .glb / .obj (+ .mtl, textures copied next to it, relative paths) and re-imports the GLB into an
-empty scene to count its triangles. The report is {"tris", "glbTris"}.
+empty scene to count its triangles. The report is {"tris", "glbTris", "textures"}.
+The OBJ .mtl references only the maps Blender's OBJ exporter knows (the colour map); a PBR prop's other maps are
+copied next to it for SurfaceAppearance. Axes: FBX (fwjelaa export_fbx, forward +Z) follows the vault convention
+Roblox (x, y, z) = Blender (-x, z, y); GLB and OBJ use the glTF default (forward -Z), a 180° turn about Y.
 The object is appended into an unsaved scene and the FBX texture path is kept relative, so no local folder ends up
 in a shipped file (the FBX stores the open .blend path and each texture's absolute path otherwise).
 """
@@ -39,15 +42,21 @@ def tris(o):
 report = {"tris": tris(ob)}
 lf.export_fbx(ob, str(out / f"{name}.fbx"))
 lf.export_glb(ob, str(out / f"{name}.glb"))
-for img in bpy.data.images:  # textures next to the OBJ, referenced by file name only
+report["textures"] = []
+for img in bpy.data.images:  # textures next to the OBJ, under their own file names
     if img.source != "FILE":
         continue
     src = Path(bpy.path.abspath(img.filepath)) if img.filepath else None
-    dst = out / f"{Path(img.filepath or img.name).stem}.png"
-    if src is not None and src.is_file():
-        shutil.copyfile(src, dst)
-    elif img.packed_file:
-        img.save(filepath=str(dst))
+    fname = src.name if src is not None else f"{bpy.path.clean_name(img.name)}.png"
+    if fname in report["textures"]:
+        raise SystemExit(f"two textures named {fname}: rename one image file")
+    if img.packed_file:  # packed data is what the model uses
+        img.save(filepath=str(out / fname))
+    elif src is not None and src.is_file():
+        shutil.copyfile(src, out / fname)
+    else:
+        raise SystemExit(f"texture {img.name} has no file and is not packed")
+    report["textures"].append(fname)
 bpy.ops.object.select_all(action="DESELECT")
 ob.select_set(True)
 bpy.context.view_layer.objects.active = ob

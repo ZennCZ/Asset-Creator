@@ -5,12 +5,13 @@
 
 Needs <asset>/gate.json with "ok": true whose modelSha256 matches the current model (run tools/prop/check.py
 first). Writes work/exports/prop/<slug>/<Name>.fbx, .glb, .obj (+ .mtl and the texture PNGs), re-imports the GLB
-to compare the triangle count, and refuses files that contain a local folder name. Prints EXPORT OK or the problems.
+to compare the triangle count, and refuses files that contain a local folder name. The folder is emptied first. Prints EXPORT OK or the problems.
 """
 from __future__ import annotations
 
 import hashlib
 import json
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -19,6 +20,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools" / "common"))
 
 FORMATS = ("fbx", "glb", "obj")
+REPORT = "export_report.json"
 
 
 def gated_model(asset: Path) -> tuple[dict, Path]:
@@ -38,19 +40,31 @@ def gated_model(asset: Path) -> tuple[dict, Path]:
     return meta, model
 
 
-def problems(out: Path, name: str, report: dict, private: list[str]) -> list[str]:
-    """What is wrong with an export folder: missing/empty files, a tris mismatch, local folder names inside."""
+def problems(out: Path, name: str, report: dict, private: list[str], want_textures: int = 0) -> list[str]:
+    """What is wrong with an export folder: missing/empty files, a tris mismatch, missing textures, a local folder
+    name inside any file or in a file name."""
     fails = []
     for ext in FORMATS:
         f = out / f"{name}.{ext}"
         if not f.is_file() or f.stat().st_size == 0:
             fails.append(f"{f.name} missing or empty")
-    if report.get("glbTris") != report.get("tris"):
+    if report.get("tris") is None or report.get("glbTris") != report.get("tris"):
         fails.append(f"GLB re-import has {report.get('glbTris')} tris, the model {report.get('tris')}")
+    textures = report.get("textures", [])
+    if len(textures) < want_textures:
+        fails.append(f"{len(textures)} texture(s) exported, the gate counted {want_textures}")
+    fails += [f"texture {t} missing in the export" for t in textures if not (out / t).is_file()]
+    mtl = out / f"{name}.mtl"
+    if mtl.is_file():
+        for line in mtl.read_text(encoding="utf-8", errors="replace").splitlines():
+            if line.startswith("map_") and not (out / line.split()[-1]).is_file():
+                fails.append(f"{mtl.name} points to {line.split()[-1]}, not in the export")
     for f in sorted(out.iterdir()) if out.is_dir() else []:
-        if f.suffix.lower() in (".fbx", ".glb", ".obj", ".mtl"):
-            data = f.read_bytes()
-            fails += [f"{f.name} contains the local path {p!r}" for p in private if p and p.encode() in data]
+        if f.name == REPORT:
+            continue
+        data = f.read_bytes()
+        fails += [f"{f.name} contains the local path {p!r}" for p in private if p and p.encode() in data]
+        fails += [f"file name {f.name} contains {p!r}" for p in private if p and p in f.name]
     return fails
 
 
@@ -66,12 +80,16 @@ def main(argv: list[str] | None = None) -> int:
     except SystemExit as e:
         print(e)
         return 2
+    name = str(meta.get("name", ""))
+    if not name or any(c in name for c in "/\\") or ".." in name:
+        print(f"EXPORT ERROR: asset.json name {name!r} must be a plain object name")
+        return 2
     out = ROOT / "work" / "exports" / "prop" / asset.name
-    out.mkdir(parents=True, exist_ok=True)
-    report_file = out / "export_report.json"
-    report_file.unlink(missing_ok=True)
+    shutil.rmtree(out, ignore_errors=True)  # an old export must not mix with this one
+    out.mkdir(parents=True)
+    report_file = out / REPORT
     cmd = [CFG.blender(), "-b", "--factory-startup", "--python-exit-code", "1", "--python",
-           str(ROOT / "tools" / "prop" / "blender_export.py"), "--", str(model), meta["name"], str(out),
+           str(ROOT / "tools" / "prop" / "blender_export.py"), "--", str(model), name, str(out),
            str(report_file)]
     run = subprocess.run(cmd, capture_output=True, text=True, stdin=subprocess.DEVNULL)
     if run.returncode != 0 or not report_file.is_file():
@@ -79,7 +97,9 @@ def main(argv: list[str] | None = None) -> int:
         print("EXPORT FAIL: Blender export did not finish")
         return 1
     report = json.loads(report_file.read_text(encoding="utf-8"))
-    fails = problems(out, meta["name"], report, [str(ROOT), str(Path.home()), "/Users/", "C:\\Users\\"])
+    gate = json.loads((asset / "gate.json").read_text(encoding="utf-8"))
+    private = [str(ROOT), str(Path.home()), "/" + Path.home().name + "/", "/Users/", "C:\\Users\\", "/home/"]
+    fails = problems(out, name, report, private, gate.get("measured", {}).get("textures", 0))
     for f in fails:
         print(f"FAIL {f}")
     print(f"EXPORT OK: {out}" if not fails else f"EXPORT FAIL: {len(fails)} problem(s)")

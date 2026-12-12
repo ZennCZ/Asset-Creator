@@ -60,3 +60,56 @@ def test_problems_missing_file_tris_and_private_path(tmp_path):
     assert any("OakChest.obj missing" in f for f in fails)
     assert any("598 tris" in f for f in fails)
     assert any("local path" in f for f in fails)
+
+
+def test_problems_scans_every_file_and_name(tmp_path):
+    o = out_dir(tmp_path)
+    (o / "a.png").write_bytes(b"tEXt /Users/me/x")
+    (o / "me_secret.png").write_bytes(b"png")
+    fails = E.problems(o, "OakChest", {"tris": 6, "glbTris": 6}, ["/Users/me", "me_secret"])
+    assert any("a.png contains" in f for f in fails) and any("file name me_secret.png" in f for f in fails)
+
+
+def test_problems_mtl_map_and_texture_count(tmp_path):
+    o = out_dir(tmp_path)
+    (o / "OakChest.mtl").write_text("newmtl M\nmap_Kd oak_color.png\n")
+    fails = E.problems(o, "OakChest", {"tris": 6, "glbTris": 6, "textures": ["oak_color.png"]}, [], want_textures=4)
+    assert any("points to oak_color.png" in f for f in fails)
+    assert any("1 texture(s) exported, the gate counted 4" in f for f in fails)
+    assert any("texture oak_color.png missing" in f for f in fails)
+
+
+def test_problems_missing_tris_fails(tmp_path):
+    assert E.problems(out_dir(tmp_path), "OakChest", {}, [])
+
+
+class Run:
+    def __init__(self, code=0):
+        self.returncode, self.stdout, self.stderr = code, "", ""
+
+
+def test_main_empties_old_export_and_passes(tmp_path, monkeypatch):
+    a = asset(tmp_path)
+    monkeypatch.setattr(E, "ROOT", tmp_path)
+    old = tmp_path / "work" / "exports" / "prop" / "oak-chest"
+    old.mkdir(parents=True)
+    (old / "Stale.obj").write_bytes(b"old")
+    import config as CFG
+    monkeypatch.setattr(CFG, "blender", lambda: "blender")
+
+    def fake(cmd, **kw):
+        assert not (old / "Stale.obj").exists()
+        out = Path(cmd[-2])
+        for ext in E.FORMATS:
+            (out / f"OakChest.{ext}").write_bytes(b"data")
+        Path(cmd[-1]).write_text(json.dumps({"tris": 6, "glbTris": 6, "textures": []}))
+        return Run()
+    monkeypatch.setattr(E.subprocess, "run", fake)
+    assert E.main([str(a)]) == 0
+
+
+def test_main_rejects_path_like_name(tmp_path, capsys):
+    a = asset(tmp_path)
+    (a / "asset.json").write_text(json.dumps({"name": "../evil", "model": "model.blend"}))
+    assert E.main([str(a)]) == 2
+    assert "plain object name" in capsys.readouterr().out
