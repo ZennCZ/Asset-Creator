@@ -127,3 +127,11 @@ def test_mtl_map_with_spaces(tmp_path):
     (o / "oak color.png").write_bytes(b"png")
     (o / "OakChest.mtl").write_text("map_Kd oak color.png\n")
     assert E.problems(o, "OakChest", {"tris": 6, "glbTris": 6, "textures": ["oak color.png"]}, []) == []
+
+
+def test_mtl_map_with_options(tmp_path):
+    o = out_dir(tmp_path)
+    (o / "oak_normal.png").write_bytes(b"png")
+    (o / "OakChest.mtl").write_text("map_Bump -bm 1.000000 oak_normal.png\nmap_Kd -o 0 0 0 gone.png\n")
+    fails = E.problems(o, "OakChest", {"tris": 6, "glbTris": 6}, [])
+    assert fails == ["OakChest.mtl points to -o 0 0 0 gone.png, not in the export"]

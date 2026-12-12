@@ -58,9 +58,10 @@ def problems(out: Path, name: str, report: dict, private: list[str], want_textur
     mtl = out / f"{name}.mtl"
     if mtl.is_file():
         for line in mtl.read_text(encoding="utf-8", errors="replace").splitlines():
-            ref = line.split(None, 1)[1].strip() if line.startswith("map_") and " " in line else ""
-            if ref and not (out / ref).is_file():
-                fails.append(f"{mtl.name} points to {ref}, not in the export")
+            toks = line.split()[1:] if line.startswith(("map_", "bump", "norm")) else []
+            # options such as "-bm 1.0" come first and a file name may hold spaces: some tail must be a file here
+            if toks and not any((out / " ".join(toks[i:])).is_file() for i in range(len(toks))):
+                fails.append(f"{mtl.name} points to {' '.join(toks)}, not in the export")
     for f in sorted(out.iterdir()) if out.is_dir() else []:
         if f.name == REPORT:
             continue
