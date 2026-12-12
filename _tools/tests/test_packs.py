@@ -141,3 +141,24 @@ def test_every_kit_has_licence_and_no_upload_call_in_vault_tools():
         if py.name == "test_packs.py":
             continue
         assert not kit_upload.search(py.read_text(encoding="utf-8")), py
+
+
+def test_unknown_build_route_is_reported(make_vault):
+    root = good_vault(make_vault)
+    (root / "core/styles/lowpoly/style.json").write_text(style_json(build={"prop": "magic"}))
+    assert any("core/styles/lowpoly/style.json: build.prop magic is not a known route" in p
+               for p in PK.problems(root))
+
+
+def test_ai_tool_route_is_known_and_has_no_runner(make_vault):
+    root = good_vault(make_vault)
+    (root / "core/styles/lowpoly/style.json").write_text(style_json(build={"prop": "ai-3d-tool", "animal": None}))
+    assert PK.problems(root) == []
+    assert "ai-3d-tool" in PK.ROUTES and PK.NO_RUNNER == ("ai-3d-tool",)
+
+
+def test_real_styles_send_lowpoly_and_pbr_props_to_the_ai_tool():
+    styles = PK.load_styles()
+    assert styles["lowpoly"]["build"]["prop"] == "ai-3d-tool"
+    assert styles["pbr"]["build"]["prop"] == "ai-3d-tool"
+    assert styles["voxel"]["build"]["prop"] == "voxel-builder"

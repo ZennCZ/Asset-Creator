@@ -105,3 +105,22 @@ def test_invalid_asset_json_is_a_clear_error(tmp_path, monkeypatch):
         (brief.parent / "asset.json").write_text(bad, encoding="utf-8")
         with pytest.raises(SystemExit, match="asset.json"):
             BP.main(["prop", "lowpoly", str(brief)], root=root)
+
+
+def test_style_without_runner_refuses_in_one_line(tmp_path, monkeypatch, capsys):
+    root, brief = vault(tmp_path)
+    monkeypatch.setattr(BP, "_pack", lambda r, t: PACK)
+    monkeypatch.setattr(BP, "_style", lambda r, s: dict(STYLE, build={"prop": "ai-3d-tool"}))
+    assert BP.main(["prop", "lowpoly", str(brief)], root=root) == 2
+    captured = capsys.readouterr()
+    assert captured.err.strip().splitlines() == [
+        "style lowpoly builds props with an AI 3D tool (Tripo / Meshy), not connected yet; use style voxel"]
+    assert captured.out == ""
+    assert not (brief.parent / "asset.json").exists() and not (brief.parent / "prompts").exists()
+
+
+def test_style_with_runner_still_builds(tmp_path, monkeypatch):
+    root, brief = vault(tmp_path)
+    monkeypatch.setattr(BP, "_pack", lambda r, t: PACK)
+    monkeypatch.setattr(BP, "_style", lambda r, s: dict(STYLE, build={"prop": "voxel-builder"}))
+    assert BP.main(["prop", "lowpoly", str(brief)], root=root) == 0

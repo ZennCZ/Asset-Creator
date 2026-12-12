@@ -20,7 +20,7 @@
   "metalness map"
  ],
  "build": {
-  "prop": "blender-pbr",
+  "prop": "ai-3d-tool",
   "animal": null,
   "map": "mapkit-realistic"
  },

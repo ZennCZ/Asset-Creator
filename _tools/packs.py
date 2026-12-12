@@ -16,6 +16,9 @@ PACK_KEYS = ("id", "title", "shipped", "hubs", "styles", "inputs", "sheetPrompt"
 STYLE_KEYS = ("id", "title", "look", "keywords", "build", "budgets", "rubricAddendum")
 INPUTS = ("text", "picture")
 PROGRAMS = ("blender", "node", "codex", "rojo", "studio-mcp", "ffmpeg")
+# build routes a style may name in "build" (null = the style does not offer that type)
+ROUTES = ("voxel-builder", "ai-3d-tool", "sculta-blender", "blender-pbr", "mapkit-stylised", "mapkit-realistic")
+NO_RUNNER = ("ai-3d-tool",)  # known routes whose tool is not connected yet: build_prompt.py refuses them
 MIN_TERMS = 15
 TERM_RE = re.compile(r"^###\s+(.+?)\s*$")
 TYPES = {**dict.fromkeys(("hubs", "styles", "inputs", "rubrics", "tools", "kit", "requires", "exports", "keywords"),
@@ -139,6 +142,9 @@ def _style_problems(root: Path, sid: str, s: dict) -> list[str]:
         probs.append(f"{rel}: rubricAddendum {s['rubricAddendum']} must be a path inside the vault")
     elif not (root / s["rubricAddendum"]).is_file():
         probs.append(f"{rel}: rubricAddendum {s['rubricAddendum']} does not exist")
+    for kind, route in s["build"].items():
+        if route is not None and route not in ROUTES:
+            probs.append(f"{rel}: build.{kind} {route} is not a known route ({', '.join(ROUTES)})")
     return probs
 
 

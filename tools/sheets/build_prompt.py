@@ -6,6 +6,8 @@
 Writes <asset>/prompts/01_<slug>.md and <asset>/asset.json ({"pack", "style", "slug"}), then lists the <<slots>>
 still to fill from the brief (Claude fills them before the sheet is generated).
 The brief must sit in work/assets/<type>/<slug>/; --out must lie inside that folder.
+A style whose build route has no runner yet (packs.NO_RUNNER, e.g. lowpoly / pbr props = ai-3d-tool) exits 2
+with one line and writes nothing.
 """
 from __future__ import annotations
 
@@ -96,6 +98,11 @@ def main(argv: list[str] | None = None, root: Path = ROOT) -> int:
     pack, style = _pack(root, args.type), _style(root, args.style)
     if style["id"] not in pack["styles"]:
         raise SystemExit(f"{args.type} does not offer style {style['id']}; offered: {', '.join(pack['styles'])}")
+    route = (style.get("build") or {}).get(args.type)
+    if route in PK.NO_RUNNER:
+        print(f"style {style['id']} builds {args.type}s with an AI 3D tool (Tripo / Meshy), not connected yet; "
+              "use style voxel", file=sys.stderr)
+        return 2
     asset = asset_folder(root, args.type, args.brief)
     out = out_file(asset, args.out)
     meta_file = asset / "asset.json"
