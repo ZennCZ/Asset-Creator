@@ -462,6 +462,7 @@ PROP_CELLS = (32, 96)          # longest side in cells; aim 40-80 (Catching Anim
 PROP_AIM = 60                  # cells the suggested grid aims at
 PROP_LIMITS = {"tris": 8000, "parts": 40}  # check() defaults for props (voxel style budget)
 PROP_GLASS_DEFAULT = 0.4
+PROP_GLASS_RANGE = (0.2, 0.7)  # glass transparency allowed (design 2026-12-12 §3)
 PROP_FORBIDDEN = ("expressions", "mutationKeep", "fossilSkin", "clips", "mutations")
 PROP_REQUIRED = ("sizeStuds", "class", "collision")
 PROP_SIZE_TOL = 0.05
@@ -480,6 +481,26 @@ def prop_roles(spec: dict) -> dict[str, str]:
     return roles
 
 
+class PropFit(ValueError):
+    """The prop's texels do not fit its pages at one pixelsPerCell (prop_layout then tries a smaller one)."""
+
+
+def prop_block_problems(block: dict) -> list[str]:
+    """One actionable line per bad value in the spec's "prop" block (sizeStuds, glass.transparency)."""
+    out = []
+    size = block.get("sizeStuds")
+    if isinstance(size, bool) or not isinstance(size, (int, float)) or not size > 0:
+        out.append(f"prop.sizeStuds must be a number > 0 (studs of the longest side, from the approved brief), "
+                   f"got {size!r}")
+    glass = block.get("glass")
+    if glass is not None:
+        t = glass.get("transparency", PROP_GLASS_DEFAULT) if isinstance(glass, dict) else None
+        lo, hi = PROP_GLASS_RANGE
+        if isinstance(t, bool) or not isinstance(t, (int, float)) or not lo <= t <= hi:
+            out.append(f'prop.glass must be {{"transparency": {lo}–{hi}}} (0.4 if unsure), got {glass!r}')
+    return out
+
+
 def prop_spec(spec: dict) -> dict:
     """kind "prop": refuse rig keys, fill parent Root / pivot 0, force maxAtlas 1024, check the "prop" block."""
     bad = [k for k in PROP_FORBIDDEN if k in spec]
@@ -493,6 +514,9 @@ def prop_spec(spec: dict) -> dict:
     missing = [k for k in PROP_REQUIRED if k not in block]
     if missing:
         raise ValueError(f"prop: missing {', '.join(missing)}")
+    problems = prop_block_problems(block)
+    if problems:
+        raise ValueError("; ".join(problems))
     parts = []
     for p in spec["parts"]:
         if p.get("ownPage"):
@@ -522,43 +546,53 @@ def prop_grid_problem(parts: list[Part], grid: float) -> str | None:
             f"(aim 40–80): use \"grid\": {round(studs / PROP_AIM, 3)} and redraw the shapes in spec_gen.py")
 
 
-def _prop_groups(spec: dict, ppc: int) -> tuple[list[list[str]], list[str]]:
-    """Pages at one pixelsPerCell: opaque parts first-fit onto <= 4 pages, then one glass page, one neon page."""
-    parts = load_parts(spec)
-    roles = prop_roles(spec)
-    pad = int(spec.get("padding", 2))
-    part_ppc = _part_ppc(spec, ppc)
-    meshed = [(p, greedy_mesh(set(p.cells))) for p in parts]
-    groups = _group_pages([m for m in meshed if roles[m[0].name] == "opaque"], part_ppc, pad, PROP_ATLAS)
+def _prop_groups(meshed: list, roles: dict[str, str], part_ppc: dict[str, int], pad: int,
+                 ppc: int) -> tuple[list[list[str]], list[str]]:
+    """Pages at one pixelsPerCell: opaque parts first-fit onto <= 4 pages, then one glass page, one neon page.
+    Raises PropFit when they do not fit."""
+    try:
+        groups = _group_pages([m for m in meshed if roles[m[0].name] == "opaque"], part_ppc, pad, PROP_ATLAS)
+    except ValueError as e:  # a part does not fit one page at this pixelsPerCell
+        raise PropFit(str(e)) from None
     if len(groups) > PROP_MAX_PAGES:
-        raise ValueError(f"prop needs {len(groups)} atlas pages of {PROP_ATLAS} at pixelsPerCell {ppc} "
-                         f"(max {PROP_MAX_PAGES}): split the prop or raise the grid")
+        raise PropFit(f"prop needs {len(groups)} atlas pages of {PROP_ATLAS} at pixelsPerCell {ppc} "
+                      f"(max {PROP_MAX_PAGES}): split the prop or raise the grid")
     page_roles = ["opaque"] * len(groups)
     for role in ("glass", "neon"):
         names = [p.name for p, _ in meshed if roles[p.name] == role]
         if not names:
             continue
-        rects = [(q.w * part_ppc[p.name], q.h * part_ppc[p.name]) for p, qs in meshed if p.name in names for q in qs]
-        if pack_capped(rects, pad, PROP_ATLAS) is None:
-            raise ValueError(f"the {role} parts ({', '.join(names)}) do not fit one {PROP_ATLAS} page at "
-                             f"pixelsPerCell {ppc}: make them smaller or raise the grid")
+        quads = [(p.name, q) for p, qs in meshed if p.name in names for q in qs]
+        if pack_capped([(q.w * part_ppc[n], q.h * part_ppc[n]) for n, q in quads], pad, PROP_ATLAS) is None:
+            top = max(part_ppc[n] for n in names)
+            fits = next((k for k in range(top - 1, 0, -1)
+                         if pack_capped([(q.w * k, q.h * k) for _, q in quads], pad, PROP_ATLAS) is not None), 0)
+            fix = (f'give each of them "pixelsPerCell": {fits} in the spec (or split them / raise the grid)' if fits
+                   else "split them (they do not fit even at 1 pixel per cell)")
+            raise PropFit(f"the {role} parts ({', '.join(names)}) do not fit one {PROP_ATLAS} page at "
+                          f"pixelsPerCell {ppc}: {fix}")
         groups.append(names)
         page_roles.append(role)
     return groups, page_roles
 
 
 def prop_layout(spec: dict) -> tuple[int, list[list[str]], list[str]]:
-    """(pixelsPerCell, page groups, page roles): the largest of 12 -> 8 (from the spec's value down) that fits."""
+    """(pixelsPerCell, page groups, page roles): the largest of 12 -> 8 (from the spec's value down) that fits.
+    Only fit problems (PropFit) step pixelsPerCell down; any other spec error surfaces as itself."""
+    parts = load_parts(spec)
+    roles = prop_roles(spec)
+    pad = int(spec.get("padding", 2))
+    meshed = [(p, greedy_mesh(set(p.cells))) for p in parts]  # meshing does not depend on pixelsPerCell
     start = int(spec.get("pixelsPerCell", PROP_PPC[0]))
     tries = [k for k in PROP_PPC if k <= start] or [start]
-    err: ValueError | None = None
+    err: PropFit | None = None
     for k in tries:
         try:
-            groups, roles = _prop_groups(spec, k)
-            return k, groups, roles
-        except ValueError as e:
+            groups, page_roles = _prop_groups(meshed, roles, _part_ppc(spec, k), pad, k)
+            return k, groups, page_roles
+        except PropFit as e:
             err = e
-    raise ValueError(f"{err} (props tried pixelsPerCell {tries[0]} -> {tries[-1]})")
+    raise PropFit(f"{err} (props tried pixelsPerCell {tries[0]} -> {tries[-1]})")
 
 
 def prop_objects(rig: dict) -> list[dict]:
@@ -578,8 +612,13 @@ def prop_objects(rig: dict) -> list[dict]:
 def prop_asset_fields(spec: dict, rig: dict) -> dict:
     """The asset.json keys a voxel prop build owns (the gate reads them)."""
     block = spec["prop"]
+    problems = prop_block_problems(block)
+    if problems:
+        raise ValueError("; ".join(problems))
     fields = {"name": rig["id"], "sizeStuds": float(block["sizeStuds"]), "class": block["class"],
-              "collision": block["collision"], "symmetric": block.get("symmetric"), "model": "model.blend"}
+              "collision": block["collision"], "model": "model.blend"}
+    if block.get("symmetric") is not None:
+        fields["symmetric"] = block["symmetric"]
     if any(o["role"] == "glass" for o in rig["objects"]):
         fields["glass"] = {"transparency": float((block.get("glass") or {}).get("transparency",
                                                                                 PROP_GLASS_DEFAULT))}
@@ -634,7 +673,8 @@ def build(spec: dict) -> dict:
     # base model but cast none on it, so the fur under a hidden accessory is not left with a baked shadow
     overlay = {p["name"] for p in spec["parts"] if p.get("overlay")}
     overlay |= {n for n, r in roles.items() if r == "glass"}  # props: glass is see-through, it casts no AO
-    flat_parts = {n for n, r in roles.items() if r == "neon"}  # props: neon glows, it takes no AO or cell edge
+    # props: neon glows: no AO, cell edge or top light (the colour jitter stays)
+    flat_parts = {n for n, r in roles.items() if r == "neon"}
     occ_all: set[Cell] = set()
     for p in parts:
         if p.name not in overlay:

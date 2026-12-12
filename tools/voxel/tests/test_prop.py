@@ -2,6 +2,7 @@
 
     uv run --no-project --with pytest --with pillow python -m pytest tools/voxel/tests/test_prop.py -q
 """
+import hashlib
 import importlib.util
 import json
 import sys
@@ -163,12 +164,95 @@ def test_objects_name_extra_opaque_pages():
     assert [o["name"] for o in voxlib.prop_objects(rig)] == ["Ship", "Ship_P2", "Ship_Glass"]
 
 
-def test_animal_specs_are_unchanged():
-    spec = {"id": "T", "grid": 0.1, "palette": {"fur": [100, 100, 110]},
-            "parts": [{"name": "Body", "parent": "Root", "pivot": [0, 3, 0],
-                       "shapes": [{"box": [-4, 0, -4, 4, 6, 4], "color": "fur"}]}]}
-    rig = voxlib.build(spec)["rig"]
-    assert not {"kind", "objects"} & set(rig) and "role" not in rig["parts"]["Body"]
+ANIMAL = {"id": "T", "grid": 0.1, "palette": {"fur": [100, 100, 110], "eye": [20, 20, 20]},
+          "parts": [{"name": "Body", "parent": "Root", "pivot": [0, 3, 0],
+                     "shapes": [{"box": [-4, 0, -4, 4, 6, 4], "color": "fur"},
+                                {"box": [-3, 4, -4, -2, 5, -3], "color": "eye", "op": "paint", "mirror": "x"}]},
+                    {"name": "LegL", "parent": "Body", "pivot": [2, 1, 0],
+                     "shapes": [{"box": [1, -3, -1, 3, 0, 1], "color": "fur"}]},
+                    {"name": "LegR", "mirrorOf": "LegL"}]}
+
+
+def _sha(data) -> str:
+    raw = data if isinstance(data, bytes) else json.dumps(data, sort_keys=True).encode()
+    return hashlib.sha256(raw).hexdigest()
+
+
+# (rig.json, atlas pixels, mesh.json) of ANIMAL built by voxlib at befccf0 (before props), unpaged and paged
+ANIMAL_PINNED = {
+    None: ("db3ab87feb33147853f506d1f9393950a259f1d61fc256f63000c2001f38d1d1",
+           "c798dbffd485d4f615eae001e56ad57568d6f92a2ab2a8e05118197189ca5718",
+           "6620475684c739624e04207149d92df9e3f652413451f9b5621c5ea03c227231"),
+    1024: ("5ffc14c65340eed40e5fed8bdde88a4567032f3ebdf32a3e02bdf5b4f85434a6",
+           "c798dbffd485d4f615eae001e56ad57568d6f92a2ab2a8e05118197189ca5718",
+           "37a83201520b71ea7251103fc1bc81b514d20d28e0c379960ac660a089af6617"),
+}
+
+
+@pytest.mark.parametrize("max_atlas", [None, 1024])
+def test_animal_specs_are_unchanged(max_atlas):
+    spec = ANIMAL if max_atlas is None else dict(ANIMAL, maxAtlas=max_atlas)
+    res = voxlib.build(spec)
+    assert (_sha(res["rig"]), _sha(res["atlas"].tobytes()), _sha(res["mesh"])) == ANIMAL_PINNED[max_atlas]
+    assert not {"kind", "objects"} & set(res["rig"]) and "role" not in res["rig"]["parts"]["Body"]
+
+
+def test_animal_write_outputs_writes_no_asset_json(tmp_path):
+    spec_file = tmp_path / "spec.json"
+    spec_file.write_text(json.dumps(ANIMAL))
+    res = voxlib.write_outputs(spec_file, tmp_path)
+    assert res["warnings"] == [] and not (tmp_path / "asset.json").exists()
+
+
+def test_prop_without_glass_or_neon_has_one_object_and_no_extra_keys(tmp_path):
+    spec = lantern(parts=[p for p in lantern()["parts"] if p["name"] in ("Frame", "Candle")])
+    for k in ("glass", "light", "symmetric"):
+        del spec["prop"][k]
+    spec_file = tmp_path / "spec.json"
+    spec_file.write_text(json.dumps(spec))
+    res = voxlib.write_outputs(spec_file, tmp_path)
+    assert res["rig"]["objects"] == [{"name": "MiniLantern", "page": 1, "role": "opaque",
+                                      "parts": ["Frame", "Candle"]}]
+    assert len(res["rig"]["atlases"]) == 1
+    meta = json.loads((tmp_path / "asset.json").read_text())
+    assert not {"glass", "light", "symmetric"} & set(meta)
+    assert sorted(p.name for p in tmp_path.glob("atlas*.png") if "keep" not in p.name) == ["atlas.png"]
+
+
+def test_glass_too_big_for_one_page_names_the_fix():
+    spec = slab_spec(1)
+    spec["parts"] += [{"name": f"G{i}", "glass": True,
+                       "shapes": [{"box": [-30, 2 * i + 2, -30, 30, 2 * i + 3, 30], "color": "w"}]}
+                      for i in range(3)]
+    with pytest.raises(voxlib.PropFit, match=r'the glass parts \(G0, G1, G2\) do not fit one 1024 page at '
+                                             r'pixelsPerCell 8: give each of them "pixelsPerCell": \d .*'
+                                             r'tried pixelsPerCell 12 -> 8'):
+        voxlib.build(spec)
+
+
+def test_spec_errors_are_not_reported_as_fit_problems():
+    bad = lantern(parts=[{"name": "Box", "shapes": [{"blob": [0, 0, 0]}]}])
+    with pytest.raises(ValueError, match="unknown shape") as e:
+        voxlib.prop_layout(voxlib.prop_spec(bad))
+    assert not isinstance(e.value, voxlib.PropFit) and "tried" not in str(e.value)
+
+
+@pytest.mark.parametrize("size", [0, -2, "2", None, True])
+def test_bad_size_studs_is_refused(size):
+    s = lantern()
+    s["prop"]["sizeStuds"] = size
+    with pytest.raises(ValueError, match=r"prop.sizeStuds must be a number > 0"):
+        voxlib.prop_spec(s)
+
+
+@pytest.mark.parametrize("glass", [{"transparency": 0.1}, {"transparency": 0.9}, {"transparency": "0.4"}, 0.4])
+def test_bad_glass_transparency_is_refused(glass):
+    s = lantern()
+    s["prop"]["glass"] = glass
+    with pytest.raises(ValueError, match=r'prop.glass must be \{"transparency": 0.2–0.7\}'):
+        voxlib.prop_spec(s)
+    with pytest.raises(ValueError, match="prop.glass must be"):
+        voxlib.prop_asset_fields(s, {"id": "X", "objects": []})
 
 
 # ---- check() limits
