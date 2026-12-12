@@ -651,3 +651,20 @@ def test_animation_pack_names_the_creature_addendum(tmp_path):
     addendum = (Path(pack.__file__).resolve().parent / "rubrics" / "animation-creature-addendum.md").read_text()
     for c in ("P1", "P2", "P3", "P4", "P5", "P6", "P7"):
         assert f"| {c} |" in addendum
+
+
+def test_log_keeps_pack_and_style_from_asset_json(tmp_path, monkeypatch):
+    monkeypatch.setattr(rm, "LEDGER", tmp_path / "ledger.jsonl")
+    m, _ = full("model", 2)
+    chest = tmp_path / "oak-chest"
+    write_round(chest, 1, [answer(i, model=m) for i in (1, 2, 3)], kinds=["model"])
+    (chest / "asset.json").write_text(json.dumps({"pack": "prop", "style": "lowpoly", "slug": "oak-chest"}),
+                                      encoding="utf-8")
+    fox = tmp_path / "Fox"
+    write_round(fox, 1, [answer(i, model=m) for i in (1, 2, 3)], kinds=["model"])
+    for a in (chest, fox):
+        rm.median_round(a, 1)
+        rm.log(a, 1, "test cycle")
+    rows = [json.loads(ln) for ln in (tmp_path / "ledger.jsonl").read_text(encoding="utf-8").splitlines()]
+    assert rows[0]["pack"] == "prop" and rows[0]["style"] == "lowpoly"
+    assert "pack" not in rows[1] and "style" not in rows[1]

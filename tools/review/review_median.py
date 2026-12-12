@@ -223,6 +223,11 @@ def log(animal: Path, n, cycle: str) -> None:
     final = json.loads(final_path.read_text(encoding="utf-8"))
     first_name, rounds = first_round(animal, n)
     first = json.loads((round_dir(animal, first_name) / "median.json").read_text(encoding="utf-8"))
+    extra = {}
+    meta_file = animal / "asset.json"                  # non-animal assets: keep the pack and style in the log
+    if meta_file.is_file():
+        meta = json.loads(meta_file.read_text(encoding="utf-8"))
+        extra = {k: meta[k] for k in ("pack", "style") if k in meta}
     LEDGER.parent.mkdir(parents=True, exist_ok=True)
     with LEDGER.open("a", encoding="utf-8") as f:
         for kind, r in final.items():
@@ -230,7 +235,7 @@ def log(animal: Path, n, cycle: str) -> None:
             f.write(json.dumps({"date": datetime.date.today().isoformat(), "type": kind, "name": animal.name,
                                 "cycle": cycle, "first_score": r1["total"], "final_score": r["total"],
                                 "rounds": rounds, "low_criteria_first": weakest(r1["median"], weights(kind)),
-                                "forced": r.get("forced") is True})
+                                "forced": r.get("forced") is True, **extra})
                     + "\n")
 
 
