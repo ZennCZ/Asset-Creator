@@ -1,4 +1,4 @@
-{"id": "prop", "title": "Props", "shipped": false,
+{"id": "prop", "title": "Props", "shipped": true,
  "hubs": ["Start – Prop Brief", "Start – Prop Build", "Start – Prop Check"],
  "styles": ["voxel", "lowpoly", "pbr"], "inputs": ["text", "picture"],
  "sheetPrompt": "packs/prop/_templates/sheet.md", "builderBrief": "packs/prop/_templates/brief.md",

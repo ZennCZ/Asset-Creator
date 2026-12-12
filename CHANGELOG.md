@@ -19,6 +19,8 @@
 - `tools/anim/showcase.py` (+ `blender_showcase.py`, `tests/test_showcase.py`): a showcase video of one animal
   (clips back to back with crossfades, a 3/4 camera that follows the pose, flat grey background, H.264 under 10 MB
   for Discord).
+- Props are voxel (`kind: prop`): glass, neon, PointLight, ≤ 1024 px atlas pages for big props, effects as data
+  (`asset.json` `fx`); low-poly / PBR props route to an AI 3D tool (not connected yet). The prop pack is shipped.
 
 ## 0.1.0 – 2026-12-01
 First public version.

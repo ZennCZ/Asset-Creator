@@ -25,14 +25,20 @@ Settings and choices that scored well on the first round, per style.
 Mistakes the raters or the gate caught more than once; the builder avoids them from the start.
 
 - Low-poly / PBR built by hand in Blender: well optimised, not good-looking (Tidewood Chest 8.3 after 3 rounds, Ironwake Lantern 9.3); props are voxel until an AI 3D tool is connected. [Measured, 2026-12-12]
+- Voxel: a low box with a dome reads as a blob in the 64 px three-quarter silhouette; give it corner feet with a gap and a rim that overhangs on all sides. [Measured, Tidewood Chest vox, 2026-12-12]
+- Voxel: many thin stepped rows show ledge lines and an uneven bevel; use fewer, bigger steps (3 lid rows of ~6 cells). [Measured, Tidewood Chest vox, 2026-12-12]
+- Voxel: a carry ring seen edge-on is a thin spike in the side silhouette (raters lose V1 on it). [Measured, Iron Lantern vox, 2026-12-12]
 
 ## Proven fixes
 Symptom → the fix that raised the score or passed the gate.
 
-_(none yet)_
+- Three-quarter silhouette a blob, lid stair-cased → 4 corner feet 9 cells tall (~15 % of the height) with a gap, rim 3 cells past the body on every side, 3 full-width lid rows rounded only in depth, the same 1-cell bevel on every edge: 8.3 → 9.0. [Measured, Tidewood Chest vox, 2026-12-12]
+- Sheet swatch colours render too pale or too dark → take the drawn values from the sheet's front panel (warm wood, lit iron #4F5053), keep the swatch hue. [Measured, Tidewood Chest vox + Iron Lantern vox, 2026-12-12]
 
 ## Stats
 | Prop | Style | Tris | Minutes | Round 1 | Final | Rounds |
 |---|---|---|---|---|---|---|
 | Tidewood Chest | lowpoly | 592 | 10 | 8.0 | 8.3 | 3 |
 | Ironwake Lantern | pbr | 1656 | 9 | 9.3 | 9.3 | 1 |
+| Tidewood Chest | voxel | 1544 | 12.5 | 7.3 | 9.0 | 3 |
+| Iron Lantern | voxel | 1004 | 3.4 | 9.3 | 9.3 | 1 |
