@@ -83,7 +83,7 @@ def evaluate_voxel(report: dict, asset: dict, budget: dict) -> list[str]:
     fails += _fit(report, asset) + _textures(report, budget)
     fails += VP.glass_problems(name, objects, asset.get("glass"), report.get("glass"))
     fails += VP.light_problems(asset.get("light"), objects)
-    fails += VP.fx_problems(asset.get("fx") or [], objects, light=asset.get("light"))
+    fails += VP.fx_problems(asset.get("fx", []), objects, light=asset.get("light"))
     return fails
 
 
@@ -135,7 +135,7 @@ def measured(report: dict, asset: dict, budget: dict) -> dict:
                       if f"{name}_Glass" in objects else None)
         m["neon"] = f"{name}_Neon" in objects
         m["light"] = (asset.get("light") or {}).get("type")
-        fx = asset.get("fx") or []
+        fx = asset.get("fx", [])
         m["fx"] = [e.get("name") for e in fx if isinstance(e, dict)] if isinstance(fx, list) else []
     return m
 

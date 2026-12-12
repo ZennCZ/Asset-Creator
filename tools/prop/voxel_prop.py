@@ -181,9 +181,11 @@ def fx_problems(fx, objects: list[str], light=None) -> list[str]:
             fails.append(f"fx entry {i} must be an object {{name, part, kind, color, ...}}")
             continue
         fails += _fx_entry(e, objects)
-        if e.get("name") in seen:
-            fails.append(f"fx {e.get('name')}: name used twice")
-        seen.add(e.get("name"))
+        n = e.get("name")
+        if isinstance(n, str):  # a non-string name is reported by _fx_entry; it must not crash the set
+            if n in seen:
+                fails.append(f"fx {n}: name used twice")
+            seen.add(n)
     entries = [e for e in fx if isinstance(e, dict)]
     lights = sum(1 for e in entries if e.get("kind") == "light")
     total = lights + (1 if light else 0)

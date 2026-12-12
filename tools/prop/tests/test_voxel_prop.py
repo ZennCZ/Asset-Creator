@@ -168,3 +168,13 @@ def test_class_tris_from_the_style_budget():
     assert VP.class_tris(budget, "small") == (2500, 5000)
     assert VP.class_tris(budget, "huge") == (8000, 8000)
     assert VP.class_tris({"tris": [100, 8000]}, "small") == (8000, 8000)
+
+
+def test_fx_unhashable_name_and_bool_numbers_fail_without_crashing():
+    objs = ["Box"]
+    bad = [{"name": ["x"], "part": "Box", "kind": "glint", "color": "#FFFFFF", "rate": 2},
+           {"name": "FxA", "part": "Box", "kind": "glint", "color": "#FFFFFF", "rate": True},
+           {"name": "FxB", "part": "Box", "kind": "sparkle", "color": "#FFFFFF", "burst": True}]
+    fails = VP.fx_problems(bad, objs)
+    assert any("Fx" in f and "name" in f for f in fails)
+    assert any("FxA" in f for f in fails) and any("FxB" in f for f in fails)
