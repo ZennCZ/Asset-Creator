@@ -12,7 +12,10 @@
   "flat colour palette",
   "game-ready",
   "clean topology",
-  "mobile-friendly"
+  "mobile-friendly",
+  "weighted normals",
+  "exaggerated proportions",
+  "tapered forms"
  ],
  "build": {
   "prop": "sculta-blender",

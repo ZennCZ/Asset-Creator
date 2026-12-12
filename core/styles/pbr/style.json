@@ -14,7 +14,10 @@
   "UV unwrap",
   "baked detail",
   "game-ready",
-  "SurfaceAppearance"
+  "SurfaceAppearance",
+  "trim sheet",
+  "high-to-low bake",
+  "metalness map"
  ],
  "build": {
   "prop": "blender-pbr",

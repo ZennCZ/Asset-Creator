@@ -10,7 +10,12 @@
   "readable silhouette",
   "chunky proportions",
   "game-ready",
-  "studio lighting"
+  "studio lighting",
+  "uniform voxel grid",
+  "greedy-meshed",
+  "stepped curves",
+  "three-tone shading",
+  "limited palette"
  ],
  "build": {
   "prop": "voxel-builder",
