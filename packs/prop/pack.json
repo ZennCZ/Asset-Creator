@@ -1,0 +1,10 @@
+{"id": "prop", "title": "Props", "shipped": false,
+ "hubs": ["Start – Prop Brief", "Start – Prop Build", "Start – Prop Check"],
+ "styles": ["voxel", "lowpoly", "pbr"], "inputs": ["text", "picture"],
+ "sheetPrompt": "packs/prop/_templates/sheet.md", "builderBrief": "packs/prop/_templates/brief.md",
+ "glossary": "Glossary – Props",
+ "gate": "python3 tools/prop/check.py {asset}", "gateOk": "PROP OK",
+ "rubrics": ["third_party/quality-score/rubrics/model.md"], "bar": 8.5,
+ "tools": ["tools/prop", "tools/sheets", "tools/review"],
+ "kit": ["third_party/fwjelaa/make-model", "third_party/fwjelaa/blender-modeling"],
+ "requires": ["blender", "node", "codex"], "exports": ["fbx", "glb", "obj", "rbxm"]}
