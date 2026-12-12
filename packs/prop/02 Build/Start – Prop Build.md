@@ -20,8 +20,8 @@ Before: [[Start – Prop Brief]] (approved sheet and size). After: [[Start – P
 | `packs/prop/_templates/brief.md` | `builder_brief.md` (the filled copy the builder reads) |
 
 ## Dispatch
-1. Copy `packs/prop/_templates/brief.md` to `work/assets/prop/<slug>/builder_brief.md` and fill every `<<slot>>` from the brief, the sheet and the style.
-2. Start ONE builder with `_templates/Builder dispatch.md` (first delivery), pointing it at `builder_brief.md` instead of the animal brief; fix rounds use the same template's fix part. Check the remaining usage first (Pro mode: one builder at a time).
+1. Copy `packs/prop/_templates/brief.md` to `work/assets/prop/<slug>/builder_brief.md` and fill every `<<slot>>` from the brief, the sheet and the style. Low-poly: before that, the main session (never the builder) asks the user for the Sculta download: file `sculta-3d`, source npm, size from `npm view sculta-3d version dist.unpackedSize` (about 1.6 MB for 0.4.6), and fills the slot `Sculta download OK from the user` with yes or no.
+2. Start ONE builder with `_templates/Builder dispatch.md`. In both its first-delivery and fix-round parts, replace the animal paths: `biomes/<<Biome>>/BRIEF_animal.md` → `work/assets/prop/<slug>/builder_brief.md`, `work/assets/animals/<<Id>>/` → `work/assets/prop/<slug>/`. Check the remaining usage first (Pro mode: one builder at a time).
 
 ## Voxel route
 `build.prop` = `voxel-builder` ([[Start – Voxel style]]): `spec_gen.py` → `spec.json` → `tools/voxel/build.py` as for animals ([[Start – Voxel Model]]), but without a rig, clips or mutations; one static atlas page. Then in Blender join every part into ONE object named as in `asset.json`, origin at the bottom centre, apply transforms, save `model.blend` and export `model.fbx` [Unverified: first voxel prop not built yet].
@@ -29,7 +29,7 @@ Before: [[Start – Prop Brief]] (approved sheet and size). After: [[Start – P
 ## Low-poly route
 `build.prop` = `sculta-blender` ([[Start – Low-poly style]]):
 1. Write a `.sculta` blockout (big → medium → small shapes) in the asset folder.
-2. **Ask the user before the first run:** `npx -y sculta-3d` downloads the Sculta package on first use: ask the user before the first run (file, source npm, size). No OK, no run.
+2. **Ask the user before the first run:** `npx -y sculta-3d` downloads the Sculta package on first use: ask the user before the first run (file, source npm, size). The main session asks (see Dispatch) and writes the answer into the builder brief; no OK, no run.
 3. `python3 tools/prop/sculta.py <file.sculta> <asset>/blockout/` → `blockout.glb`, `blockout.png` and a critique. Exit 3 = not watertight (fix the blockout); **exit 4 = no Node: take the Blender-only route** (model the same blockout from primitives in Blender, then step 4).
 4. Import the `.glb` in Blender → one-segment bevel, weighted normals, gradient (palette) atlas ≤ 512 px → join into ONE object named as in `asset.json`, one material → origin bottom centre, apply transforms → `model.blend` + `model.fbx`.
 

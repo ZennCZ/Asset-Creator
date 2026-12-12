@@ -1,5 +1,5 @@
 ---
-tags: [prop, research, budgets, roblox, voxel, lowpoly, pbr, glossary]
+tags: [prop, research, budgets, roblox, voxel, lowpoly, pbr]
 stage: 01 Brief
 summary: Research for game-ready Roblox props in voxel, low-poly and PBR styles: budgets, Roblox limits, good and bad patterns and rated sources; the terms now live in the Glossary.
 updated: 2026-12-12
@@ -9,7 +9,7 @@ updated: 2026-12-12
 > [!tldr]
 > A prop is judged by its silhouette at play distance, its triangle and texture cost per copy, and clean Roblox settings (pivot, collision, one material). The three styles' `budgets.prop` already sit inside the sourced ranges, so they stay; the styles' keywords grew to 13–15 terms. Roblox limits below are [Docs], checked 2026-12-12; per-asset budgets are only ever [Rule of thumb], because Roblox publishes none beyond 20,000 triangles per mesh.
 
-Method: [[Research loop]], run 2026-12-12. Question: *which numbers, patterns and terms should the prop pack's sheet prompt and builder brief use per style?* Rubric fixed before reading: relevance, authority, date, concreteness, game-ready practice, each 0–2. 20 sources, median 9/10 (table at the end). Styles: [[Start – Voxel style]], [[Start – Low-poly style]], [[Start – PBR style]].
+Method: [[Research loop]], run 2026-12-12. Question: *which numbers, patterns and terms should the prop pack's sheet prompt and builder brief use per style?* Rubric fixed before reading: relevance, authority, date, concreteness, game-ready practice, each 0–2. 20 sources, median 9/10 (table at the end). Styles: [[Start – Voxel style]], [[Start – Low-poly style]], [[Start – PBR style]]. Terms (36, with where each helps): [[Glossary – Props]].
 
 Credit: several findings are adapted in our own words from the **fwjelaa vault** notes and the kit `third_party/fwjelaa/blender-modeling/references/quality-research.md`, shared under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
@@ -133,6 +133,3 @@ Below-8 sources (Polycount texel threads, MagicaVoxel tooling, palette add-on pa
 | 20 | Palette add-on pages (Low Poly Palette, Swatch Kit) | 2026 | 6 | 64 px palette strips, nearest filtering |
 
 Median 9; four sources below 8 (see *Still open*).
-
-## Glossary candidates
-Moved to [[Glossary – Props]] (all 36 terms, with where each helps).

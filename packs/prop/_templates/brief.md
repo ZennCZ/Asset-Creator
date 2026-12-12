@@ -22,6 +22,8 @@ Build a finished, game-ready prop that matches its APPROVED sheet `work/assets/p
    and the style note `core/styles/<<style>>/` (look, budgets, common mistakes).
 4. Your route: <<voxel-builder | sculta-blender | blender-pbr | make-model kit>>. Style `<<style>>`, budget
    <<min–max>> tris, <<n>> texture(s) of at most <<size>> px.
+5. Sculta download OK from the user: <<yes | no>>. no: do not run `tools/prop/sculta.py`, take the Blender-only route;
+   yes: `sculta.py` (npx sculta-3d) is the one allowed download. Never ask the user yourself.
 
 ## Look
 - <<the prop in one line: what it is, where it stands, the mood>>.
