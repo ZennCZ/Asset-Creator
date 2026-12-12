@@ -5,7 +5,8 @@
 
 Needs <asset>/gate.json with "ok": true (the pack's gate passed) and the evidence images in <asset>/renders/.
 The prompt tells the raters that gate.json "measured" holds the budget facts (tris vs class/style budget, size,
-collision, materials, textures) and that a single asset's "kit" is the style addendum + the style budgets.
+collision, materials, textures, and for voxel props objects / pages / glass / neon / light) and that a single
+asset's "kit" is the style addendum + the style budgets.
 It stays blind: only gate.json, renders/*.png, the rubrics and the style addendum are named.
 The main session sends prompt.md unchanged to 3 Sonnet reviewers in one message; then
 python3 tools/review/review_median.py <asset> --round 1 decides, as for animals.
@@ -80,7 +81,9 @@ Score ONLY from this evidence (open the images; do not open any other file, edit
 `gate.json` holds the hard gates, already passed, and (props) under `"measured"` the measured values: tris against the
 class target and ceiling (classTarget, classCeiling) and the style budget (styleTrisBudget), size in studs
 (sizeStuds, dims, sizeWanted), collision, materials, textures (count, textureSizes, styleTextures,
-styleTextureSize) and, for pbr, maps. Use them for the budget criteria (tris vs class target, texture budget).
+styleTextureSize), for pbr maps, and for voxel props objects (one MeshPart each), pages (opaque atlas pages),
+glass (transparency, lightness, saturation of the glass cells), neon and light. Use them for the budget criteria
+(tris vs class target, texture budget); the renders already show glass at its transparency and neon lit.
 A single asset has no separate kit file: its "kit" is the style addendum plus the style budgets in gate.json.
 Judge "matches kit" (texel, bevel and palette) against those, not against a missing kit reference.
 {strip}Do not open the asset's brief.md, prompts/, asset.json or any other file in its folder.

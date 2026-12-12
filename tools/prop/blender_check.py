@@ -4,6 +4,8 @@ Writes the report check.py evaluates (objects, lf gate, tris, classTarget/classC
 origin, images, maps, materials) and the review renders in <asset>/renders/: lf.render_review's front and
 three-quarter views, then blender_views.render_extra (straight top view, 3 silhouettes, 64 px strip; see views.py),
 coloured by the colour map when the prop has one (views.color_source).
+Style voxel: every mesh object counts (names, tris, materials, images, transforms per object, the
+glass atlas' pale stats via voxel_prop.glass_stats), no lf gate; renders via blender_views.render_prop.
 """
 import json
 import sys
@@ -18,11 +20,69 @@ import fwjelaa_bpy as lf  # noqa: E402
 sys.path.insert(0, str(ROOT / "tools" / "prop"))
 import blender_views as BV  # noqa: E402
 import views  # noqa: E402
+import voxel_prop as VP  # noqa: E402
 
 asset, out = Path(sys.argv[sys.argv.index("--") + 1]), Path(sys.argv[sys.argv.index("--") + 2])
 meta = json.loads((asset / "asset.json").read_text(encoding="utf-8"))
 meshes = [o for o in bpy.context.scene.objects if o.type == "MESH"]
 ob = next((o for o in meshes if o.name == meta["name"]), None)  # no fallback: check.py fails a missing name
+
+
+def _tris_points(o):
+    deps = bpy.context.evaluated_depsgraph_get()
+    oe = o.evaluated_get(deps)
+    m = oe.to_mesh()
+    n = sum(len(p.vertices) - 2 for p in m.polygons)
+    pts = [(o.matrix_world @ v.co)[:] for v in m.vertices]
+    oe.to_mesh_clear()
+    return n, pts
+
+
+def _images(o):
+    return [n.image for s in o.material_slots if s.material and s.material.use_nodes
+            for n in s.material.node_tree.nodes if n.type == "TEX_IMAGE" and n.image]
+
+
+def _applied(o):
+    return (o.matrix_world.translation.length < 1e-4 and all(abs(v) < 1e-6 for v in o.rotation_euler)
+            and all(abs(v - 1) < 1e-6 for v in o.scale))
+
+
+if meta.get("style") == "voxel":
+    import numpy as np
+    name = meta["name"]
+    rep = {"objects": [o.name for o in meshes], "per": {}, "tris": 0, "dims": [0, 0, 0],
+           "origin_offset": [0, 0, 0], "images": [], "materials": 0, "glass": None}
+    rep["classTarget"], rep["classCeiling"] = lf.BUDGETS.get(meta.get("class", "small"), (lf.HARD_TRIS,) * 2)
+    pts_all = []
+    for o in meshes:
+        n, pts = _tris_points(o)
+        sizes = [list(i.size) for i in _images(o)]
+        rep["per"][o.name] = {"tris": n, "materials": len(o.material_slots), "images": sizes,
+                              "transformsApplied": _applied(o)}
+        rep["tris"] += n
+        rep["images"] += sizes
+        rep["materials"] = max(rep["materials"], len(o.material_slots))
+        pts_all += pts
+    if pts_all:
+        xs, ys, zs = zip(*pts_all)
+        rep["dims"] = [max(xs) - min(xs), max(ys) - min(ys), max(zs) - min(zs)]
+        centre = ((max(xs) + min(xs)) / 2, (max(ys) + min(ys)) / 2, min(zs))
+        rep["origin_offset"] = [max(abs(o.matrix_world.translation[i] - centre[i]) for o in meshes)
+                                for i in range(3)]
+    glass = next((o for o in meshes if o.name == f"{name}_Glass"), None)
+    if glass is not None and _images(glass):
+        img = _images(glass)[0]
+        px = np.empty(img.size[0] * img.size[1] * 4, dtype=np.float32)
+        img.pixels.foreach_get(px)
+        rep["glass"] = VP.glass_stats(px)
+    if ob is not None:
+        BV.render_prop(meshes, name, str(asset / "renders"),
+                       float((meta.get("glass") or {}).get("transparency", 0.0)))
+    out.write_text(json.dumps(rep, indent=1), encoding="utf-8")
+    sys.exit(0)
+
+
 report = {"objects": [o.name for o in meshes], "lf": {"passed": False, "failures": []}, "tris": 0,
           "dims": [0, 0, 0], "origin_offset": [0, 0, 0], "images": [], "maps": [], "materials": 0}
 if ob is not None:

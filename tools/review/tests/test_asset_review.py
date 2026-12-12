@@ -105,3 +105,10 @@ def test_prompt_names_the_64px_strip_only_when_rendered(tmp_path, monkeypatch):
     assert "at 64 px tall" not in (AR.write_pack(a, "1", ["model"]) / "prompt.md").read_text()
     (a / "renders" / "Oak_silhouettes_64.png").write_bytes(b"png")
     assert "at 64 px tall" in (AR.write_pack(a, "2", ["model"]) / "prompt.md").read_text()
+
+
+def test_prompt_names_the_voxel_measured_fields(tmp_path, monkeypatch):
+    monkeypatch.setattr(AR, "addendum", lambda style: "core/styles/voxel/Rubric addendum – Voxel.md")
+    text = (AR.write_pack(asset(tmp_path), "1", ["model"]) / "prompt.md").read_text()
+    for word in ("objects", "pages", "glass", "transparency", "lightness", "neon", "light"):
+        assert word in text, word

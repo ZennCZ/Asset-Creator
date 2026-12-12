@@ -186,3 +186,67 @@ def test_stale_renders_are_removed_before_the_run(monkeypatch, tmp_path):
     monkeypatch.setattr(C.subprocess, "run", lambda cmd, **kw: Run(1))
     C.main([str(a)])
     assert not (a / "renders" / "OldName_top.png").exists() and (a / "renders" / "notes.txt").exists()
+
+
+# ---- voxel props (several objects, glass, neon, light)
+
+VOX_BUDGET = {"tris": [100, 8000], "textures": 6, "textureSize": 1024}
+VOX_ASSET = {"name": "Lantern", "sizeStuds": 2.0, "collision": "Hull", "style": "voxel",
+             "glass": {"transparency": 0.4},
+             "light": {"type": "PointLight", "color": "#FFB46B", "range": 8, "brightness": 1.5,
+                       "at": "Lantern_Neon"}}
+
+
+def vox_report(**over):
+    per = {"Lantern": {"tris": 1800, "materials": 1, "transformsApplied": True},
+           "Lantern_Glass": {"tris": 600, "materials": 1, "transformsApplied": True},
+           "Lantern_Neon": {"tris": 40, "materials": 1, "transformsApplied": True}}
+    r = {"objects": list(per), "per": per, "tris": 2440, "dims": [0.6, 0.6, 2.0], "origin_offset": [0, 0, 0],
+         "images": [[512, 512], [256, 256], [64, 64]], "materials": 1, "classTarget": 600, "classCeiling": 1500,
+         "glass": {"lightness": 0.8, "saturation": 0.1, "texels": 900}}
+    r.update(over)
+    return r
+
+
+def test_voxel_prop_passes_without_lf_gate():
+    assert C.evaluate(vox_report(), VOX_ASSET, VOX_BUDGET) == []
+
+
+def test_voxel_names_materials_tris_and_transforms():
+    per = {"Lantern": {"tris": 21000, "materials": 2, "transformsApplied": False},
+           "Lantern_Lid": {"tris": 10, "materials": 1, "transformsApplied": True}}
+    fails = C.evaluate(vox_report(objects=list(per), per=per, tris=21010, glass=None),
+                       dict(VOX_ASSET, glass=None, light=None), VOX_BUDGET)
+    assert "object Lantern_Lid: name must be Lantern, Lantern_P<k> (k 2-4), Lantern_Glass or Lantern_Neon" in fails
+    assert "object Lantern: 2 material slots, Roblox allows one material per MeshPart" in fails
+    assert "object Lantern: tris 21000 over the Roblox per-mesh limit 20000" in fails
+    assert "object Lantern: transforms not applied (location 0, rotation 0, scale 1)" in fails
+    assert "tris 21010 over the voxel budget 8000" in fails
+
+
+def test_voxel_glass_light_texture_size_and_origin():
+    fails = C.evaluate(vox_report(glass={"lightness": 0.4, "saturation": 0.1, "texels": 9},
+                                  images=[[2048, 1024]], origin_offset=[0.0, 0.0, 0.3]),
+                       dict(VOX_ASSET, light=dict(VOX_ASSET["light"], at="Lantern_Flame")), VOX_BUDGET)
+    assert any(f.startswith("glass cells too dark") for f in fails)
+    assert any(f.startswith("light at Lantern_Flame") for f in fails)
+    assert "texture 2048 px over 1024" in fails
+    assert "origin 0.30 studs from the bottom centre (max 0.04)" in fails
+
+
+def test_voxel_measured_has_objects_pages_glass_neon():
+    m = C.measured(vox_report(objects=["Lantern", "Lantern_P2", "Lantern_Glass", "Lantern_Neon"]), VOX_ASSET,
+                   VOX_BUDGET)
+    assert m["objects"] == ["Lantern", "Lantern_P2", "Lantern_Glass", "Lantern_Neon"]
+    assert m["pages"] == 2 and m["neon"] is True and m["light"] == "PointLight"
+    assert m["glass"] == {"transparency": 0.4, "lightness": 0.8, "saturation": 0.1, "texels": 900}
+    plain = C.measured(vox_report(objects=["Lantern"], glass=None), dict(VOX_ASSET, glass=None, light=None),
+                       VOX_BUDGET)
+    assert plain["glass"] is None and plain["neon"] is False and plain["light"] is None and plain["pages"] == 1
+    assert "objects" not in C.measured(report(), ASSET, BUDGET)
+
+
+def test_real_voxel_budget_allows_six_textures():
+    import packs as PK
+    assert PK.load_styles()["voxel"]["budgets"]["prop"] == {"tris": [100, 8000], "textures": 6,
+                                                             "textureSize": 1024}

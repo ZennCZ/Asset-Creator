@@ -12,6 +12,10 @@ tools/prop/views.py for the render files) and writes <asset>/gate.json:
 "measured" is missing when Blender did not finish. Old renders/*.png are deleted before each run. The blind raters score the budget criteria from it, so it
 holds only measured values and gate inputs, nothing from the brief. make_asset_review.py refuses an asset without
 an ok gate.json.
+Style voxel (tools/voxel/blender_prop.py output): several objects
+(<Name>, <Name>_P<k>, <Name>_Glass, <Name>_Neon), no lf gate (voxel quads are not welded); per object one material,
+<= 20000 tris, transforms applied; the whole prop in the voxel budget; pale glass, glass transparency 0.2-0.7, the
+light's fields (tools/prop/voxel_prop.py). "measured" adds objects, pages, glass, neon, light.
 """
 from __future__ import annotations
 
@@ -26,6 +30,9 @@ sys.path.insert(0, str(ROOT / "_tools"))
 sys.path.insert(0, str(ROOT / "tools" / "common"))
 import packs as PK  # noqa: E402
 
+sys.path.insert(0, str(ROOT / "tools" / "prop"))
+import voxel_prop as VP  # noqa: E402
+
 COLLISION = ("Box", "Hull", "Default", "PreciseConvexDecomposition")
 PBR_MAPS = ("color", "metalness", "normal", "roughness")
 SIZE_TOL = 0.05
@@ -34,7 +41,53 @@ ROBLOX_MAX_TRIS = 20000  # per mesh [Docs], see packs/prop/01 Brief/Research –
 REQUIRED = ("name", "sizeStuds", "collision", "style")
 
 
+def _fit(report: dict, asset: dict) -> list[str]:
+    """Size, origin and collision: the same rules for every style."""
+    fails = []
+    size, want = max(report["dims"]), float(asset["sizeStuds"])
+    if abs(size - want) > want * SIZE_TOL:
+        fails.append(f"size {size:.2f} studs, brief says {want:.2f} (±5 %)")
+    off = max(abs(v) for v in report["origin_offset"])
+    if off > size * ORIGIN_TOL:
+        fails.append(f"origin {off:.2f} studs from the bottom centre (max {size * ORIGIN_TOL:.2f})")
+    if asset.get("collision") not in COLLISION:
+        fails.append(f"collision {asset.get('collision')!r} is not one of {', '.join(COLLISION)}")
+    return fails
+
+
+def _textures(report: dict, budget: dict) -> list[str]:
+    fails = []
+    if len(report["images"]) > budget["textures"]:
+        fails.append(f"{len(report['images'])} textures, budget {budget['textures']}")
+    return fails + [f"texture {max(wh)} px over {budget['textureSize']}" for wh in report["images"]
+                    if max(wh) > budget["textureSize"]]
+
+
+def evaluate_voxel(report: dict, asset: dict, budget: dict) -> list[str]:
+    name, objects = asset["name"], report["objects"]
+    fails = []
+    if name not in objects:
+        fails.append(f"no object named {name} (found: {', '.join(objects) or 'nothing'})")
+    fails += [f"object {o}: name must be {name}, {name}_P<k> (k 2-{VP.MAX_PAGES}), {name}_Glass or {name}_Neon"
+              for o in objects if VP.object_role(name, o) is None]
+    for o, r in report.get("per", {}).items():
+        if r.get("materials", 0) > 1:
+            fails.append(f"object {o}: {r['materials']} material slots, Roblox allows one material per MeshPart")
+        if r.get("tris", 0) > ROBLOX_MAX_TRIS:
+            fails.append(f"object {o}: tris {r['tris']} over the Roblox per-mesh limit {ROBLOX_MAX_TRIS}")
+        if not r.get("transformsApplied", True):
+            fails.append(f"object {o}: transforms not applied (location 0, rotation 0, scale 1)")
+    if report["tris"] > budget["tris"][1]:
+        fails.append(f"tris {report['tris']} over the voxel budget {budget['tris'][1]}")
+    fails += _fit(report, asset) + _textures(report, budget)
+    fails += VP.glass_problems(name, objects, asset.get("glass"), report.get("glass"))
+    fails += VP.light_problems(asset.get("light"), objects)
+    return fails
+
+
 def evaluate(report: dict, asset: dict, budget: dict) -> list[str]:
+    if asset["style"] == "voxel":
+        return evaluate_voxel(report, asset, budget)
     fails = [f"lf: {f}" for f in report["lf"].get("failures", [])]
     name = asset["name"]
     if name not in report["objects"]:
@@ -49,18 +102,7 @@ def evaluate(report: dict, asset: dict, budget: dict) -> list[str]:
         fails.append(f"tris {report['tris']} over the Roblox per-mesh limit {ROBLOX_MAX_TRIS}")
     elif report["tris"] > budget["tris"][1]:
         fails.append(f"tris {report['tris']} over the {asset['style']} budget {budget['tris'][1]}")
-    size, want = max(report["dims"]), float(asset["sizeStuds"])
-    if abs(size - want) > want * SIZE_TOL:
-        fails.append(f"size {size:.2f} studs, brief says {want:.2f} (±5 %)")
-    off = max(abs(v) for v in report["origin_offset"])
-    if off > size * ORIGIN_TOL:
-        fails.append(f"origin {off:.2f} studs from the bottom centre (max {size * ORIGIN_TOL:.2f})")
-    if asset.get("collision") not in COLLISION:
-        fails.append(f"collision {asset.get('collision')!r} is not one of {', '.join(COLLISION)}")
-    if len(report["images"]) > budget["textures"]:
-        fails.append(f"{len(report['images'])} textures, budget {budget['textures']}")
-    fails += [f"texture {max(wh)} px over {budget['textureSize']}" for wh in report["images"]
-              if max(wh) > budget["textureSize"]]
+    fails += _fit(report, asset) + _textures(report, budget)
     if asset["style"] == "pbr":
         missing = [m for m in PBR_MAPS if m not in report.get("maps", [])]
         if missing:
@@ -81,6 +123,15 @@ def measured(report: dict, asset: dict, budget: dict) -> dict:
          "styleTextures": budget["textures"], "styleTextureSize": budget["textureSize"]}
     if asset["style"] == "pbr":
         m["maps"] = list(report.get("maps", []))
+    if asset["style"] == "voxel":
+        name, objects = asset["name"], list(report.get("objects", []))
+        stats = report.get("glass")
+        m["objects"] = objects
+        m["pages"] = sum(1 for o in objects if VP.object_role(name, o) == "opaque")
+        m["glass"] = ({"transparency": (asset.get("glass") or {}).get("transparency"), **(stats or {})}
+                      if f"{name}_Glass" in objects else None)
+        m["neon"] = f"{name}_Neon" in objects
+        m["light"] = (asset.get("light") or {}).get("type")
     return m
 
 
