@@ -122,3 +122,44 @@ def test_model_must_stay_inside_asset_folder(tmp_path, capsys):
     a = make_asset(tmp_path, model="../other.blend")
     assert C.main([str(a)]) == 2
     assert "inside the asset folder" in capsys.readouterr().out
+
+
+# ---- gate.json carries the measured values (blind raters score budgets from them)
+
+def test_measured_values_from_report_and_gate_inputs():
+    r = report(classTarget=600, classCeiling=1500, maps=["color"], materials=1)
+    m = C.measured(r, dict(ASSET, **{"class": "small"}), BUDGET)
+    assert m == {"tris": 1200, "class": "small", "classTarget": 600, "classCeiling": 1500,
+                 "styleTrisBudget": [150, 3000], "sizeStuds": 4.0, "dims": [4.0, 2.5, 3.0], "sizeWanted": 4.0,
+                 "collision": "Box", "materials": 1, "textures": 1, "textureSizes": [[512, 512]],
+                 "styleTextures": 1, "styleTextureSize": 512}
+
+
+def test_measured_class_defaults_to_small_and_maps_only_for_pbr():
+    r = report(dims=[1.234567, 2.0, 0.5], maps=["color", "normal"])
+    m = C.measured(r, ASSET, BUDGET)
+    assert m["class"] == "small" and m["dims"] == [1.23, 2.0, 0.5] and m["sizeStuds"] == 2.0
+    assert "maps" not in m
+    assert C.measured(r, dict(ASSET, style="pbr"), BUDGET)["maps"] == ["color", "normal"]
+
+
+def test_ok_gate_holds_measured(monkeypatch, tmp_path):
+    a = make_asset(tmp_path)
+    monkeypatch.setattr(CFG, "blender", lambda: "blender")
+
+    def fake(cmd, **kw):
+        Path(cmd[-1]).write_text(json.dumps(report(classTarget=600, classCeiling=1500)))
+        return Run(0)
+    monkeypatch.setattr(C.subprocess, "run", fake)
+    assert C.main([str(a)]) == 0
+    g = gate(a)
+    assert g["measured"]["tris"] == 1200 and g["measured"]["classCeiling"] == 1500
+    assert set(g) == {"ok", "failures", "modelSha256", "measured"}
+
+
+def test_crashed_gate_has_no_measured(monkeypatch, tmp_path):
+    a = make_asset(tmp_path)
+    monkeypatch.setattr(CFG, "blender", lambda: "blender")
+    monkeypatch.setattr(C.subprocess, "run", lambda cmd, **kw: Run(1))
+    C.main([str(a)])
+    assert "measured" not in gate(a)

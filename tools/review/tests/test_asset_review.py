@@ -73,3 +73,35 @@ def test_unknown_style_is_a_clear_error(tmp_path):
     (a / "asset.json").write_text(json.dumps({"pack": "prop", "style": "nope", "slug": "oak-chest"}))
     with pytest.raises(SystemExit, match="unknown style nope"):
         AR.write_pack(a, "1", ["model"])
+
+
+def test_prompt_points_budget_criteria_at_measured_values(tmp_path, monkeypatch):
+    monkeypatch.setattr(AR, "addendum", lambda style: "core/styles/lowpoly/Rubric addendum – Low-poly.md")
+    text = (AR.write_pack(asset(tmp_path), "1", ["model"]) / "prompt.md").read_text()
+    assert '"measured"' in text
+    for word in ("classTarget", "classCeiling", "styleTrisBudget", "sizeStuds", "collision", "materials",
+                 "textures"):
+        assert word in text, word
+
+
+def test_prompt_defines_kit_as_style_addendum_and_budgets(tmp_path, monkeypatch):
+    monkeypatch.setattr(AR, "addendum", lambda style: "core/styles/lowpoly/Rubric addendum – Low-poly.md")
+    text = (AR.write_pack(asset(tmp_path), "1", ["model"]) / "prompt.md").read_text()
+    assert "no separate kit file" in text
+    assert "texel, bevel and palette" in text
+
+
+def test_prompt_names_no_blind_breaking_paths(tmp_path, monkeypatch):
+    monkeypatch.setattr(AR, "addendum", lambda style: "core/styles/lowpoly/Rubric addendum – Low-poly.md")
+    a = asset(tmp_path)
+    text = (AR.write_pack(a, "1", ["model"]) / "prompt.md").read_text()
+    for f in ("brief.md", "asset.json", "prompts", "sheet"):
+        assert str(a / f) not in text, f
+
+
+def test_prompt_names_the_64px_strip_only_when_rendered(tmp_path, monkeypatch):
+    monkeypatch.setattr(AR, "addendum", lambda style: "core/styles/lowpoly/Rubric addendum – Low-poly.md")
+    a = asset(tmp_path)
+    assert "at 64 px tall" not in (AR.write_pack(a, "1", ["model"]) / "prompt.md").read_text()
+    (a / "renders" / "Oak_silhouettes_64.png").write_bytes(b"png")
+    assert "at 64 px tall" in (AR.write_pack(a, "2", ["model"]) / "prompt.md").read_text()

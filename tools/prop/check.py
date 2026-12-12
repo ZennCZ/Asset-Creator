@@ -4,8 +4,14 @@
     python3 tools/prop/check.py work/assets/prop/<slug>
 
 Reads <asset>/asset.json (written by build_prompt.py and the builder), the style budget from core/styles/, runs
-tools/prop/blender_check.py in Blender (fwjelaa lf.gate A1-A18, size, origin, tris, images, renders) and writes
-<asset>/gate.json ({"ok", "failures"}). make_asset_review.py refuses an asset without an ok gate.json.
+tools/prop/blender_check.py in Blender (fwjelaa lf.gate A1-A18, size, origin, tris, images, renders: see
+tools/prop/views.py for the render files) and writes <asset>/gate.json:
+    {"ok", "failures", "modelSha256", "measured": {tris, class, classTarget, classCeiling, styleTrisBudget,
+     sizeStuds, dims, sizeWanted, collision, materials, textures, textureSizes, styleTextures, styleTextureSize,
+     maps (pbr only)}}
+"measured" is missing when Blender did not finish. The blind raters score the budget criteria from it, so it
+holds only measured values and gate inputs, nothing from the brief. make_asset_review.py refuses an asset without
+an ok gate.json.
 """
 from __future__ import annotations
 
@@ -62,6 +68,22 @@ def evaluate(report: dict, asset: dict, budget: dict) -> list[str]:
     return fails
 
 
+def measured(report: dict, asset: dict, budget: dict) -> dict:
+    """The measured facts for the blind raters (gate.json "measured"): model numbers from Blender plus the gate's
+    own inputs (class, wanted size, collision, style budgets). Nothing from the brief or the concept sheet."""
+    dims = [round(float(d), 2) for d in report["dims"]]
+    m = {"tris": report["tris"], "class": asset.get("class", "small"),
+         "classTarget": report.get("classTarget"), "classCeiling": report.get("classCeiling"),
+         "styleTrisBudget": list(budget["tris"]), "sizeStuds": max(dims), "dims": dims,
+         "sizeWanted": float(asset["sizeStuds"]), "collision": asset.get("collision"),
+         "materials": report.get("materials", 0), "textures": len(report["images"]),
+         "textureSizes": [list(wh) for wh in report["images"]],
+         "styleTextures": budget["textures"], "styleTextureSize": budget["textureSize"]}
+    if asset["style"] == "pbr":
+        m["maps"] = list(report.get("maps", []))
+    return m
+
+
 def _load_asset(asset: Path) -> tuple[dict, Path]:
     """asset.json and the model path, or SystemExit with one readable line."""
     try:
@@ -83,10 +105,12 @@ def _load_asset(asset: Path) -> tuple[dict, Path]:
     return meta, model
 
 
-def _write_gate(asset: Path, fails: list[str], model: Path | None = None) -> None:
+def _write_gate(asset: Path, fails: list[str], model: Path | None = None, values: dict | None = None) -> None:
     gate = {"ok": not fails, "failures": fails}
     if model is not None:
         gate["modelSha256"] = hashlib.sha256(model.read_bytes()).hexdigest()
+    if values is not None:
+        gate["measured"] = values
     (asset / "gate.json").write_text(json.dumps(gate, indent=1), encoding="utf-8")
 
 
@@ -117,8 +141,9 @@ def main(argv: list[str] | None = None) -> int:
         _write_gate(asset, [f"Blender check did not finish (exit {run.returncode})"], model)
         print("PROP FAIL: Blender check did not finish")
         return 1
-    fails = evaluate(json.loads(report_file.read_text(encoding="utf-8")), meta, budget)
-    _write_gate(asset, fails, model)
+    report = json.loads(report_file.read_text(encoding="utf-8"))
+    fails = evaluate(report, meta, budget)
+    _write_gate(asset, fails, model, measured(report, meta, budget))
     for f in fails:
         print(f"FAIL {f}")
     print("PROP OK" if not fails else f"PROP FAIL: {len(fails)} problem(s)")

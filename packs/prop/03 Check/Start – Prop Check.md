@@ -14,7 +14,7 @@ Before: [[Start – Prop Build]]. Shared stages: [[Start – Grading]], [[Start 
 ## Inputs → Outputs
 | In (in `work/assets/prop/<slug>/`) | Out |
 |---|---|
-| `model.blend`, `asset.json` | `gate.json` (`ok`, `failures`, `modelSha256`), `renders/*.png` |
+| `model.blend`, `asset.json` | `gate.json` (`ok`, `failures`, `modelSha256`, `measured`: tris vs class target/ceiling and style budget, size, collision, materials, textures), `renders/*.png` (`_front`, `_three_quarter`, straight `_top`, `_silhouette_front/side/three_quarter`, `_silhouettes_64` strip) |
 | `gate.json` with `"ok": true`, `renders/*.png` | `review/round<N>/prompt.md`, `pack.json` |
 | Three rater answers `review/round<N>/r1..r3.json` | `review/round<N>/median.json`, `fix.md`, a line in `work/assets/scores.jsonl` |
 | The passed prop | exports in `work/exports/`, a MeshPart in Studio |

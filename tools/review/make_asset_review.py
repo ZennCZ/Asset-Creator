@@ -4,6 +4,9 @@
     python3 tools/review/make_asset_review.py work/assets/prop/<slug> --round 1 --kinds model
 
 Needs <asset>/gate.json with "ok": true (the pack's gate passed) and the evidence images in <asset>/renders/.
+The prompt tells the raters that gate.json "measured" holds the budget facts (tris vs class/style budget, size,
+collision, materials, textures) and that a single asset's "kit" is the style addendum + the style budgets.
+It stays blind: only gate.json, renders/*.png, the rubrics and the style addendum are named.
 The main session sends prompt.md unchanged to 3 Sonnet reviewers in one message; then
 python3 tools/review/review_median.py <asset> --round 1 decides, as for animals.
 """
@@ -63,6 +66,9 @@ def write_pack(asset: Path, n, kinds: list[str]) -> Path:
     out.mkdir(parents=True, exist_ok=True)
     rubrics = "\n".join(f"- `{MR.rubric_path(k)}`" for k in kinds)
     files = "\n".join(f"- `{p}`" for p in [gate, *evidence])
+    strip = ("The `*_silhouette_<view>.png` renders show front, side and three-quarter; `*_silhouettes_64.png` shows "
+             "all three at 64 px tall: use it for silhouette-at-64-px.\n"
+             if any(p.name.endswith("_silhouettes_64.png") for p in evidence) else "")
     text = f"""You are blind reviewer r<k> (k is given in the task message) of the {meta['pack']} `{meta['slug']}`
 (style {meta['style']}). You did not make this asset. Judge only the evidence against the rubric; never guess intent.
 Project root: `{ROOT}/` (quote paths). Read the rubrics:
@@ -71,8 +77,13 @@ Project root: `{ROOT}/` (quote paths). Read the rubrics:
 
 Score ONLY from this evidence (open the images; do not open any other file, edit nothing else):
 {files}
-`gate.json` holds the hard gates, already passed. Do not open the asset's brief.md, prompts/, asset.json or any other
-file in its folder.
+`gate.json` holds the hard gates, already passed, and (props) under `"measured"` the measured values: tris against the
+class target and ceiling (classTarget, classCeiling) and the style budget (styleTrisBudget), size in studs
+(sizeStuds, dims, sizeWanted), collision, materials, textures (count, textureSizes, styleTextures,
+styleTextureSize) and, for pbr, maps. Use them for the budget criteria (tris vs class target, texture budget).
+A single asset has no separate kit file: its "kit" is the style addendum plus the style budgets in gate.json.
+Judge "matches kit" (texel, bevel and palette) against those, not against a missing kit reference.
+{strip}Do not open the asset's brief.md, prompts/, asset.json or any other file in its folder.
 
 Give every criterion of every rubric 0, 1 or 2, with one line of evidence per criterion.
 Write your answer as JSON to `{out}/r<k>.json` (only that file), exactly this shape: replace every 0 by your
