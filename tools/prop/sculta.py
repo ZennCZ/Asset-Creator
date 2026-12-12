@@ -22,7 +22,7 @@ def build(src: Path, out: Path) -> int:
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     cmd = [npx, "-y", "sculta-3d", "eval", "--scene", "--critique", "--strict", "--out", str(out / "blockout.glb"),
-           "--render", str(out / "blockout.png"), "--", str(src)]
+           "--render", str(out / "blockout.png"), str(Path(src).resolve())]  # absolute: never read as a flag
     run = subprocess.run(cmd, capture_output=True, text=True, stdin=subprocess.DEVNULL)
     print((run.stdout + run.stderr).strip())
     if run.returncode == 3:

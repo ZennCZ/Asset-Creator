@@ -22,7 +22,8 @@ def test_command_and_ok(monkeypatch, tmp_path):
     assert "--strict" in cmd
     assert cmd[cmd.index("--out") + 1] == str(tmp_path / "out" / "blockout.glb")
     assert cmd[cmd.index("--render") + 1] == str(tmp_path / "out" / "blockout.png")
-    assert cmd[-2:] == ["--", str(src)]
+    assert "--" not in cmd  # sculta-3d 0.4.6 rejects "--" [Measured, Tidewood Chest]
+    assert cmd[-1] == str(src.resolve())  # absolute, so a name starting with "-" is never read as a flag
 
 
 def test_not_watertight_exit_3(monkeypatch, tmp_path, capsys):
