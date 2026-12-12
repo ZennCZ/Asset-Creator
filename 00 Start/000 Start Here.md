@@ -39,7 +39,7 @@ The exact sentences for every step are in [[First asset – step by step]]; the 
 The finished animals are listed in [[Start – Animals]].
 
 ## Build your first prop (phase 1 testing)
-The prop pack (`packs/prop/`) makes one static prop in the voxel, low-poly or PBR look ([[Start – Styles]]). The sentences are in [[First asset – step by step]] (section *First prop*); the stages:
+The prop pack (`packs/prop/`) makes static props in the voxel style (glass, neon, big props); low-poly and PBR with an AI 3D tool later ([[Start – Styles]]). The sentences are in [[First asset – step by step]] (section *First prop*); the stages:
 
 | Stage | Done when |
 |---|---|

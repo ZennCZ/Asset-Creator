@@ -1,13 +1,13 @@
 ---
 tags: [hub, styles, lowpoly, sculta, budgets]
 stage: Styles
-summary: The low-poly style: faceted or softly shaded planes and a small gradient palette; built with Sculta and finished in Blender.
-updated: 2026-12-11
+summary: The low-poly style: faceted or softly shaded planes and a small gradient palette; props wait for an AI 3D tool, maps use mapkit-stylised.
+updated: 2026-12-12
 ---
 # Start – Low-poly style
 
 > [!tldr]
-> Low-poly stylised assets have clean faceted planes, chunky proportions, soft bevelled edges and flat or gently graded colours from a small palette. The route is a Sculta script to `.glb`, then a Blender finish (bevel, weighted normals, gradient atlas, FBX). Without Node the tool falls back to a Blender-only route and says so.
+> Low-poly stylised assets have clean faceted planes, chunky proportions, soft bevelled edges and flat or gently graded colours from a small palette. Low-poly props wait for an AI 3D tool (Tripo / Meshy, not connected yet); build props as voxel meanwhile. The hand-made Sculta and Blender route is archived.
 
 ## When to pick it
 - A stylised, readable game that must run well on phones.
@@ -15,12 +15,7 @@ updated: 2026-12-11
 - Not for blocky worlds ([[Start – Voxel style]]) or realistic materials ([[Start – PBR style]]).
 
 ## Build route
-`build.prop` = `sculta-blender`, `build.map` = `mapkit-stylised`, `build.animal` = `null` (not offered yet).
-```bash
-npx -y sculta-3d eval --scene --out x.glb --render x.png --critique    # add --strict for a watertight check
-# then the Blender finish: bevel, weighted normals, gradient atlas, FBX export
-```
-[Unverified: the wrapper `tools/prop/sculta.py` arrives with the prop pack.]
+`build.prop` = `ai-3d-tool` (Tripo / Meshy, not connected yet; build props as voxel meanwhile). The old Blender route: [[Prop Build – Blender low-poly and PBR routes]]. `build.map` = `mapkit-stylised`, `build.animal` = `null` (not offered yet).
 
 ## Budgets
 | Type | Triangles | Textures | Texture size |

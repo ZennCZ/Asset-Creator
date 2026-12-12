@@ -7,19 +7,24 @@ updated: 2026-12-12
 # Recipes – Props
 
 > [!tldr]
-> The prop pack's memory of what works. Builders read it before they start ([[Start – Prop Build]]); the main session adds to it every ~10 props from the blind reviews and the gate failures ([[Start – Prop Check]]). It starts empty: only [Measured] entries from real props go in, each with the prop and the date.
+> The prop pack's memory of what works. Builders read it before they start ([[Start – Prop Build]]); the main session adds to it every ~10 props from the blind reviews and the gate failures ([[Start – Prop Check]]). Only [Measured] entries from real props go in, each with the prop and the date; the voxel entries come from the Catching Animals animals, the Blender rows from the archived props.
 
 Format of an entry: one line, the claim, its tag, the props it came from, e.g. `- One-segment bevel on every outer edge. [Measured, Crate01 + Lamp02, 2026-12-20]`.
 
 ## Defaults that win
 Settings and choices that scored well on the first round, per style.
 
-_(none yet)_
+- Voxel: 3 tones per colour (dark ≈ 0.72×, light ≈ 1.3×). [Measured, Catching Animals animals, 2026-11]
+- Voxel: chamfered `rbox` silhouettes instead of plain boxes. [Measured, Catching Animals animals, 2026-11]
+- Voxel: AO curve 1.0 / 0.9 / 0.8 / 0.7 baked into the atlas. [Measured, Catching Animals animals, 2026-11]
+- Voxel: atlas colours a little darker than right in Blender; the Roblox sun brightens ≈ 1.5×. [Measured, Catching Animals, 2026-11]
+- Voxel: every texture ≤ 1024 px; Roblox shrinks bigger images and blurs the cells (props: `maxAtlas` 1024 pages). [Measured, Catching Animals, 2026-11-23]
+- Glass: pale cells and a 1-cell white highlight; dark or saturated glass looks muddy. [Measured, Catching Animals, 2026-11]
 
 ## Pre-empt list
 Mistakes the raters or the gate caught more than once; the builder avoids them from the start.
 
-_(none yet)_
+- Low-poly / PBR built by hand in Blender: well optimised, not good-looking (Tidewood Chest 8.3 after 3 rounds, Ironwake Lantern 9.3); props are voxel until an AI 3D tool is connected. [Measured, 2026-12-12]
 
 ## Proven fixes
 Symptom → the fix that raised the score or passed the gate.
@@ -29,3 +34,5 @@ _(none yet)_
 ## Stats
 | Prop | Style | Tris | Minutes | Round 1 | Final | Rounds |
 |---|---|---|---|---|---|---|
+| Tidewood Chest | lowpoly | 592 | 10 | 8.0 | 8.3 | 3 |
+| Ironwake Lantern | pbr | 1656 | 9 | 9.3 | 9.3 | 1 |

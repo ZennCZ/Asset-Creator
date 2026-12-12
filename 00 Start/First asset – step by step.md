@@ -53,7 +53,7 @@ The prop pack is in phase 1 testing; times are [Rule of thumb] until the first p
 
 | # | Say | Claude does | You check | Done when | Time / cost (rough) |
 |---|---|---|---|---|---|
-| 1 | "Chci vytvořit prop: <co>, styl <voxel/lowpoly/pbr>, <velikost> studů" | asks the prop questions one at a time ([[Start – Prop Brief]]) | one question at a time: use, size, collision, symmetry, references | `brief.md` exists | 5 min of chat |
+| 1 | "Chci vytvořit prop: <co>, styl voxel, <velikost> studů" | asks the prop questions one at a time ([[Start – Prop Brief]]) | one question at a time: use, size, collision, symmetry, references | `brief.md` exists | 5 min of chat |
 | 2 | "Schvaluji brief" or "Změň <co> na <jak>" | assembles the sheet prompt (`build_prompt.py`) and fills the slots | size in studs, collision, style | no `<<slot>>` left | 2–5 min |
 | 3 | "Vytvoř referenční skicu přes GPT" | runs Codex CLI with the prop template, or gives you the prompt + template (manual) | THIS prop in every panel, the scale figure matches | `<slug>.png` in the asset folder | ≈ 1 image, 3–5 min (ChatGPT plan) |
 | 4 | "Schvaluji skicu a velikost <N> studů" or "Změň JEN <část> na <jak>, zbytek nech" | fixes only that part, records the approval | proportions, colours, the details | you wrote "Schvaluji" | ≈ 1 image per change |
@@ -72,7 +72,7 @@ The prop pack is in phase 1 testing; times are [Rule of thumb] until the first p
 
 ### Prop sentences that ruin results
 1. "Udělej to hezčí." (no numbers: Claude guesses)
-2. "Nějaký realistický styl." (pick voxel, lowpoly or pbr)
+2. "Nějaký realistický styl." (pick voxel; lowpoly and pbr come with the AI 3D tool)
 3. "Udělej to z víc kusů." (one object for now; multi-part props come later)
 4. "Přidej víc detailů všude." (triangles go where they change the silhouette)
 5. "Stáhni si, co potřebuješ." (every download needs your OK with file, source and size)

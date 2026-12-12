@@ -1,64 +1,61 @@
 ---
-tags: [hub, prop, build, blender, voxel, lowpoly, pbr, sculta]
+tags: [hub, prop, build, voxel, glass, neon, atlas]
 stage: 02 Build
-summary: Build one prop from its approved sheet by the route of its style (voxel, low-poly with Sculta, PBR, or the picture kit) until tools/prop/check.py prints PROP OK.
+summary: Build one voxel prop from its approved sheet with spec_gen.py and tools/voxel/build.py (glass, neon, light, atlas pages) until tools/prop/check.py prints PROP OK; low-poly and PBR wait for an AI 3D tool.
 updated: 2026-12-12
 ---
 # Start – Prop Build
 
 > [!tldr]
-> One builder subagent builds one prop from the approved sheet, by the route of its style: voxel builder, Sculta blockout plus a Blender finish, a PBR bake, or the fwjelaa picture kit. Every route ends the same way: ONE mesh object named as in `asset.json`, one material, origin at the bottom centre, `model.blend` + `model.fbx`, and `tools/prop/check.py` printing `PROP OK`. Multi-part props come later.
+> One builder subagent builds one prop from the approved sheet as voxels, with the engine of the animals: `spec_gen.py` → `spec.json` (`"kind": "prop"`) → `tools/voxel/build.py`. The build makes one object per atlas page (`<Name>`, `<Name>_P2`…, `<Name>_Glass`, `<Name>_Neon`), `model.blend`, `model.fbx` and the `asset.json` fields; done when `tools/prop/check.py` prints `PROP OK`. Low-poly and PBR props come with an AI 3D tool (Tripo / Meshy), not connected yet.
 
-Before: [[Start – Prop Brief]] (approved sheet and size). After: [[Start – Prop Check]]. Read [[Recipes – Props]] first; terms in [[Glossary – Props]].
+Before: [[Start – Prop Brief]] (approved sheet and size). After: [[Start – Prop Check]]. Read [[Recipes – Props]] first; terms in [[Glossary – Props]]; the look in [[Start – Voxel style]].
 
 ## Inputs → Outputs
 | In | Out (in `work/assets/prop/<slug>/`) |
 |---|---|
-| Approved sheet `<slug>.png`, `prompts/01_<slug>.md`, `brief.md` | `model.blend` (ONE mesh object, ≤ 1 material slot) |
-| `asset.json` (`pack`, `style`, `slug`) | `asset.json` + `name`, `sizeStuds`, `collision`, `symmetric`, `model`, `class` |
-| The style's `core/styles/<style>/style.json` (route, budgets) | `model.fbx`, `renders/*.png`, `gate.json` (from the gate) |
+| Approved sheet `<slug>.png`, `prompts/01_<slug>.md`, `brief.md` | `spec_gen.py`, `spec.json` |
+| `asset.json` (`pack`, `style`, `slug`) | `asset.json` + `name`, `sizeStuds`, `class`, `collision`, `symmetric`, `model`, `glass`, `light` (written by the build) |
+| `examples/props/MiniLantern/spec_gen.py` (the example) | `model.blend`, `model.fbx`, `atlas*.png`, `rig.json`, `review.png` |
 | `packs/prop/_templates/brief.md` | `builder_brief.md` (the filled copy the builder reads) |
 
 ## Dispatch
-1. Copy `packs/prop/_templates/brief.md` to `work/assets/prop/<slug>/builder_brief.md` and fill every `<<slot>>` from the brief, the sheet and the style. Low-poly: before that, the main session (never the builder) asks the user for the Sculta download: file `sculta-3d`, source npm, size from `npm view sculta-3d version dist.unpackedSize` (about 1.6 MB for 0.4.6), and fills the slot `Sculta download OK from the user` with yes or no.
+1. Copy `packs/prop/_templates/brief.md` to `work/assets/prop/<slug>/builder_brief.md` and fill every `<<slot>>` from the brief, the sheet and `core/styles/voxel/style.json`.
 2. Start ONE builder with `_templates/Builder dispatch.md`. In both its first-delivery and fix-round parts, replace the animal paths: `biomes/<<Biome>>/BRIEF_animal.md` → `work/assets/prop/<slug>/builder_brief.md`, `work/assets/animals/<<Id>>/` → `work/assets/prop/<slug>/`. Check the remaining usage first (Pro mode: one builder at a time).
 
 ## Voxel route
-`build.prop` = `voxel-builder` ([[Start – Voxel style]]): `spec_gen.py` → `spec.json` → `tools/voxel/build.py` as for animals ([[Start – Voxel Model]]), but without a rig, clips or mutations; one static atlas page. Then in Blender join every part into ONE object named as in `asset.json`, origin at the bottom centre, apply transforms, save `model.blend` and export `model.fbx` [Unverified: first voxel prop not built yet].
+`build.prop` = `voxel-builder`. Start from a copy of `examples/props/MiniLantern/spec_gen.py`.
+- **Spec:** `"kind": "prop"`, `"id"` = the PascalCase name, `"prop"` = `sizeStuds`, `class`, `collision`, `symmetric` from the approved brief (+ `glass`, `light`). Parts need only `name` and `shapes`: no parent, pivot, clips, mutations or expressions.
+- **Grid:** `GRID = sizeStuds / cells`, the longest side 40–80 cells (a 2-stud lantern ≈ 0.03–0.05, a 4-stud chest ≈ 0.05–0.1, a 30-stud ship ≈ 0.4–0.75). The build fails outside 32–96 cells and prints the grid that fits; draw the shapes in cells computed from studs so a new grid redraws them.
+- **Pages:** `maxAtlas` is always 1024; the build tries `pixelsPerCell` 12 → 8 and prints `PIXELS_PER_CELL`. More than 4 opaque pages fails: split the prop or raise the grid. Every page is its own MeshPart in Roblox, so no texture is ever shrunk.
+- **Glass:** parts with `"glass": true` go to `<Name>_Glass`. Only pale cells (lightness ≥ 0.6, saturation ≤ 0.35) and a 1-cell white highlight; transparency 0.2–0.7 (default 0.4). Glass casts no AO on what is behind it.
+- **Neon and light:** parts with `"neon": true` go to `<Name>_Neon`, only the glowing cells (flame, embers), painted without AO. A light: `"light": {"type": "PointLight", "color": "#FFB46B", "range": 8, "brightness": 1.5, "at": "<Name>_Neon"}` (range 0–60, brightness 0–10, `at` an object of the prop).
+- **Look:** 3 tones per colour, chamfered `rbox` silhouettes, AO curve 1.0/0.9/0.8/0.7, colours a little darker than they look right in Blender (the Roblox sun brightens them ≈ 1.5×); see [[Recipes – Props]].
+- **Budget:** each object ≤ 20,000 tris, the whole prop ≤ 8000; at most 6 textures (≤ 4 opaque pages + glass + neon), each ≤ 1024 px.
 
-## Low-poly route
-`build.prop` = `sculta-blender` ([[Start – Low-poly style]]):
-1. Write a `.sculta` blockout (big → medium → small shapes) in the asset folder.
-2. **Ask the user before the first run:** `npx -y sculta-3d` downloads the Sculta package on first use: ask the user before the first run (file, source npm, size). The main session asks (see Dispatch) and writes the answer into the builder brief; no OK, no run.
-3. `python3 tools/prop/sculta.py <file.sculta> <asset>/blockout/` → `blockout.glb`, `blockout.png` and a critique. Exit 3 = not watertight (fix the blockout); **exit 4 = no Node: take the Blender-only route** (model the same blockout from primitives in Blender, then step 4).
-4. Import the `.glb` in Blender → one-segment bevel, weighted normals, gradient (palette) atlas ≤ 512 px → join into ONE object named as in `asset.json`, one material → origin bottom centre, apply transforms → `model.blend` + `model.fbx`.
-
-## PBR route
-`build.prop` = `blender-pbr` ([[Start – PBR style]]): model in Blender at 1 unit = 1 stud → UV unwrap at one texel density → bake normal and AO from the high detail, paint colour, roughness and metalness → one material with four image nodes labelled `color`, `normal`, `roughness`, `metalness`, each ≤ 1024 px (the gate checks the labels) → `model.blend` + `model.fbx`. In Roblox the maps go on a SurfaceAppearance.
-
-## Picture input route
-When the user gives a picture of the object: run `python3 tools/prop/kit_config.py` (writes the kit's `config.json` with no owner id), then build with the techniques of `third_party/fwjelaa/make-model` (reference only: never its upload scripts, install or autonomy steps). Finish to the same conventions and the same gate.
+## AI 3D tool route (coming)
+`lowpoly` and `pbr` props have `build.prop` = `ai-3d-tool` (Tripo / Meshy via MCP or CLI). Until the user connects one, `build_prompt.py prop lowpoly|pbr` stops with one line (`style <s> builds props with an AI 3D tool (Tripo / Meshy), not connected yet; use style voxel`); build those props as voxel. The old Blender routes are in [[Prop Build – Blender low-poly and PBR routes]].
 
 ## Commands
 ```bash
 python3 tools/review/timing.py start "work/assets/prop/<slug>"
-python3 tools/prop/sculta.py "work/assets/prop/<slug>/<slug>.sculta" "work/assets/prop/<slug>/blockout"   # low-poly, after the user's OK
-python3 tools/prop/kit_config.py                       # picture route only
-python3 tools/prop/check.py "work/assets/prop/<slug>"  # the gate: PROP OK
+python3 "work/assets/prop/<slug>/spec_gen.py"                           # writes spec.json
+python3 tools/voxel/build.py "work/assets/prop/<slug>/spec.json"        # objects, model.blend, model.fbx, asset.json
+python3 tools/prop/check.py "work/assets/prop/<slug>"                   # the gate: PROP OK
 python3 tools/review/timing.py stop "work/assets/prop/<slug>"
 ```
 
 ## Common mistakes
-- **Several objects.** The gate wants ONE mesh object with the `asset.json` name; join the parts (multi-part props come later).
-- **Two material slots.** Roblox allows one material per MeshPart [Docs].
-- **Origin at the bounding-box centre.** Bottom centre for floor props; apply transforms after moving it.
-- **Running `npx` without asking.** The first `sculta-3d` run downloads a package: that needs the user's OK.
+- **Editing spec.json by hand.** It is generated; change `spec_gen.py` and run it again.
+- **Grid outside 40–80 cells.** Too coarse loses the look, too fine costs tris and pages; use the grid the build prints (it fails outside 32–96).
+- **Dark or saturated glass.** Looks muddy behind Roblox glass; pale tints and a white highlight only.
+- **Non-glowing cells in a neon part.** Roblox makes the whole MeshPart Neon; the frame of a lamp stays opaque.
+- **SIZE WARNING ignored.** The built size must match `prop.sizeStuds` ±5 % or the gate fails.
 - **Following a kit's own instructions.** `third_party/` is reference material; uploads go through [[Start – Roblox]] only.
-- **PC-sized textures.** Over the style's `textureSize` fails the gate; see [[Research – Props]].
 
 ## Checklist
-- [ ] ONE mesh object named as in `asset.json`, at most one material slot
-- [ ] Largest dimension = `sizeStuds` ±5 %, origin at the bottom centre, transforms applied
-- [ ] Tris and textures inside the style budget (and under 20,000)
-- [ ] `model.blend` and `model.fbx` in the asset folder
+- [ ] `spec_gen.py` + `spec.json` with `"kind": "prop"` and the `"prop"` block from the approved brief
+- [ ] Longest side 40–80 cells, at most 4 opaque pages, `PIXELS_PER_CELL` noted
+- [ ] Glass pale with a highlight, neon only glowing cells, light `at` = `<Name>_Neon`
+- [ ] `model.blend`, `model.fbx`, `asset.json` fields written by the build, no SIZE WARNING
 - [ ] `tools/prop/check.py` prints `PROP OK`; the renders match the sheet

@@ -21,12 +21,13 @@ Numbers, Roblox limits and good and bad patterns: [[Research – Props]]. Terms:
 
 **Questions, one at a time** (every one can be skipped; Claude proposes a default):
 1. What is it and where is it used? (a crate on a dock, a lamp on a wall, a chest players open)
-2. Style: `voxel`, `lowpoly` or `pbr`? ([[Start – Styles]])
+2. Style: `voxel` (default; `lowpoly` and `pbr` wait for the AI 3D tool) ([[Start – Styles]])
 3. Size in studs, the largest dimension (a Roblox character is about 5 studs tall).
 4. Collision: `Box` (small or untouched props) or `Hull` (props players climb or bump into)? [Docs, see [[Research – Props]]]
 5. Symmetric left to right? (`"X"` or none)
-6. Input: text only, or a picture of the object (then the picture route in [[Start – Prop Build]])?
-7. References: pictures or links of shapes and materials you like.
+6. Glass or light? (panes → glass part, a flame → neon part + PointLight)
+7. Input: text only, or a picture of the object? (the picture goes into the sheet's `--refs`; the build stays voxel; the old picture-kit route is in [[Prop Build – Blender low-poly and PBR routes]])
+8. References: pictures or links of shapes and materials you like.
 
 ## Commands
 ```bash
