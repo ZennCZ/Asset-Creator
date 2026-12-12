@@ -70,6 +70,8 @@ def write_pack(asset: Path, n, kinds: list[str]) -> Path:
     strip = ("The `*_silhouette_<view>.png` renders show front, side and three-quarter; `*_silhouettes_64.png` shows "
              "all three at 64 px tall: use it for silhouette-at-64-px.\n"
              if any(p.name.endswith("_silhouettes_64.png") for p in evidence) else "")
+    voxel = ("The class targets in gate.json are the voxel style's (greedy-meshed cubes; painted detail costs no "
+             "tris): judge V7 against them,\nnot against low-poly numbers.\n" if meta["style"] == "voxel" else "")
     text = f"""You are blind reviewer r<k> (k is given in the task message) of the {meta['pack']} `{meta['slug']}`
 (style {meta['style']}). You did not make this asset. Judge only the evidence against the rubric; never guess intent.
 Project root: `{ROOT}/` (quote paths). Read the rubrics:
@@ -86,7 +88,7 @@ glass (transparency, lightness, saturation of the glass cells), neon and light. 
 (tris vs class target, texture budget); the renders already show glass at its transparency and neon lit.
 A single asset has no separate kit file: its "kit" is the style addendum plus the style budgets in gate.json.
 Judge "matches kit" (texel, bevel and palette) against those, not against a missing kit reference.
-{strip}Do not open the asset's brief.md, prompts/, asset.json or any other file in its folder.
+{voxel}{strip}Do not open the asset's brief.md, prompts/, asset.json or any other file in its folder.
 
 Give every criterion of every rubric 0, 1 or 2, with one line of evidence per criterion.
 Write your answer as JSON to `{out}/r<k>.json` (only that file), exactly this shape: replace every 0 by your

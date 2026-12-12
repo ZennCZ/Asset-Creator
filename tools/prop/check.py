@@ -16,7 +16,7 @@ Style voxel (tools/voxel/blender_prop.py output): several objects
 (<Name>, <Name>_P<k>, <Name>_Glass, <Name>_Neon), no lf gate (voxel quads are not welded); per object one material,
 <= 20000 tris, transforms applied; the whole prop in the voxel budget; pale glass, glass transparency 0.2-0.7, the
 light's fields, the effects in "fx" (tools/prop/voxel_prop.py). "measured" adds objects, pages, glass, neon, light,
-fx (effect names).
+fx (effect names); its classTarget / classCeiling are the voxel style's classTris (voxel_prop.class_tris).
 """
 from __future__ import annotations
 
@@ -128,6 +128,7 @@ def measured(report: dict, asset: dict, budget: dict) -> dict:
     if asset["style"] == "voxel":
         name, objects = asset["name"], list(report.get("objects", []))
         stats = report.get("glass")
+        m["classTarget"], m["classCeiling"] = VP.class_tris(budget, asset.get("class", "small"))
         m["objects"] = objects
         m["pages"] = sum(1 for o in objects if VP.object_role(name, o) == "opaque")
         m["glass"] = ({"transparency": (asset.get("glass") or {}).get("transparency"), **(stats or {})}

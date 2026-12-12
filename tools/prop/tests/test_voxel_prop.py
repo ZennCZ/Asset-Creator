@@ -160,3 +160,11 @@ def test_fx_phone_budget():
     assert VP.fx_problems(streams, OBJS) == [
         "phone budget: 4 always-on emitters (rate), at most 3: make some a burst",
         "phone budget: rates add up to 40 per second, at most 24"]
+
+
+def test_class_tris_from_the_style_budget():
+    budget = {"tris": [100, 8000], "classTris": {"tiny": [1000, 2500], "small": [2500, 5000]}}
+    assert VP.class_tris(budget, "tiny") == (1000, 2500)
+    assert VP.class_tris(budget, "small") == (2500, 5000)
+    assert VP.class_tris(budget, "huge") == (8000, 8000)
+    assert VP.class_tris({"tris": [100, 8000]}, "small") == (8000, 8000)

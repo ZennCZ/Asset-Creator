@@ -112,3 +112,13 @@ def test_prompt_names_the_voxel_measured_fields(tmp_path, monkeypatch):
     text = (AR.write_pack(asset(tmp_path), "1", ["model"]) / "prompt.md").read_text()
     for word in ("objects", "pages", "glass", "transparency", "lightness", "neon", "light"):
         assert word in text, word
+
+
+def test_voxel_prompt_says_class_targets_are_the_voxel_styles(tmp_path, monkeypatch):
+    monkeypatch.setattr(AR, "addendum", lambda style: "core/styles/voxel/Rubric addendum – Voxel.md")
+    a = asset(tmp_path)
+    assert "greedy-meshed" not in (AR.write_pack(a, "1", ["model"]) / "prompt.md").read_text()
+    (a / "asset.json").write_text(json.dumps({"pack": "prop", "style": "voxel", "slug": "oak-chest"}))
+    text = (AR.write_pack(a, "2", ["model"]) / "prompt.md").read_text()
+    assert ("class targets in gate.json are the voxel style's (greedy-meshed cubes; painted detail costs no tris): "
+            "judge V7 against them") in text

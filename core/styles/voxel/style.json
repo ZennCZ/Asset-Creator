@@ -29,7 +29,21 @@
     8000
    ],
    "textures": 6,
-   "textureSize": 1024
+   "textureSize": 1024,
+   "classTris": {
+    "tiny": [
+     1000,
+     2500
+    ],
+    "small": [
+     2500,
+     5000
+    ],
+    "medium": [
+     4000,
+     8000
+    ]
+   }
   }
  },
  "rubricAddendum": "core/styles/voxel/Rubric addendum – Voxel.md"

@@ -32,6 +32,8 @@ FX_MAX_LIGHTS = 2
 FX_MAX_STREAMS = 3           # always-on ("rate") emitters
 FX_MAX_RATE_SUM = 24         # particles per second over all always-on emitters
 FX_COMMON = ("name", "part", "kind", "color")
+# classTarget / classCeiling of a voxel prop come from the voxel style's budgets.prop.classTris (greedy-meshed cubes,
+# painted detail costs no tris), not from the low-poly lf.BUDGETS [Rule of thumb]
 FX_PARTICLE_FIELDS = FX_COMMON + ("burst", "rate", "dir", "scale", "surface", "texture")
 FX_LIGHT_FIELDS = FX_COMMON + ("range", "brightness", "pulse", "flash")
 
@@ -195,3 +197,11 @@ def fx_problems(fx, objects: list[str], light=None) -> list[str]:
     if sum(rates) > FX_MAX_RATE_SUM:
         fails.append(f"phone budget: rates add up to {sum(rates):g} per second, at most {FX_MAX_RATE_SUM}")
     return fails
+
+
+def class_tris(budget: dict, cls: str) -> tuple[int, int]:
+    """(classTarget, classCeiling) of a voxel prop: the style's budgets.prop.classTris for its class; an unknown
+    class (or a budget without the table) gets the style's tris ceiling for both."""
+    hi = budget["tris"][1]
+    target, ceiling = (budget.get("classTris") or {}).get(cls, (hi, hi))
+    return target, ceiling

@@ -190,7 +190,8 @@ def test_stale_renders_are_removed_before_the_run(monkeypatch, tmp_path):
 
 # ---- voxel props (several objects, glass, neon, light)
 
-VOX_BUDGET = {"tris": [100, 8000], "textures": 6, "textureSize": 1024}
+VOX_BUDGET = {"tris": [100, 8000], "textures": 6, "textureSize": 1024,
+              "classTris": {"tiny": [1000, 2500], "small": [2500, 5000], "medium": [4000, 8000]}}
 VOX_ASSET = {"name": "Lantern", "sizeStuds": 2.0, "collision": "Hull", "style": "voxel",
              "glass": {"transparency": 0.4},
              "light": {"type": "PointLight", "color": "#FFB46B", "range": 8, "brightness": 1.5,
@@ -248,8 +249,9 @@ def test_voxel_measured_has_objects_pages_glass_neon():
 
 def test_real_voxel_budget_allows_six_textures():
     import packs as PK
-    assert PK.load_styles()["voxel"]["budgets"]["prop"] == {"tris": [100, 8000], "textures": 6,
-                                                             "textureSize": 1024}
+    assert PK.load_styles()["voxel"]["budgets"]["prop"] == {
+        "tris": [100, 8000], "textures": 6, "textureSize": 1024,
+        "classTris": {"tiny": [1000, 2500], "small": [2500, 5000], "medium": [4000, 8000]}}
 
 
 def test_voxel_fx_are_checked_and_measured():
@@ -266,3 +268,16 @@ def test_voxel_fx_are_checked_and_measured():
     fails = C.evaluate(vox_report(), bad, VOX_BUDGET)
     assert any(f.startswith("fx FxEmbers: part Lantern_Flame is not an object") for f in fails)
     assert 'phone budget: 3 lights (2 in fx + asset.json "light"), at most 2' in fails
+
+
+def test_voxel_class_targets_come_from_the_voxel_style_not_low_poly():
+    # the Blender report may still carry low-poly numbers; measured uses the voxel style's classTris
+    r = vox_report(classTarget=600, classCeiling=1500)
+    m = C.measured(r, dict(VOX_ASSET, **{"class": "medium"}), VOX_BUDGET)
+    assert (m["classTarget"], m["classCeiling"]) == (4000, 8000)
+    m = C.measured(r, VOX_ASSET, VOX_BUDGET)  # class defaults to small
+    assert (m["classTarget"], m["classCeiling"]) == (2500, 5000)
+    m = C.measured(r, dict(VOX_ASSET, **{"class": "huge"}), VOX_BUDGET)  # unknown: the style ceiling for both
+    assert (m["classTarget"], m["classCeiling"]) == (8000, 8000)
+    low = C.measured(report(classTarget=600, classCeiling=1500), dict(ASSET, **{"class": "medium"}), BUDGET)
+    assert (low["classTarget"], low["classCeiling"]) == (600, 1500)

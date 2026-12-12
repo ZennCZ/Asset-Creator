@@ -5,7 +5,8 @@ origin, images, maps, materials) and the review renders in <asset>/renders/: lf.
 three-quarter views, then blender_views.render_extra (straight top view, 3 silhouettes, 64 px strip; see views.py),
 coloured by the colour map when the prop has one (views.color_source).
 Style voxel: every mesh object counts (names, tris, materials, images, transforms per object, the
-glass atlas' pale stats via voxel_prop.glass_stats), no lf gate; renders via blender_views.render_prop.
+glass atlas' pale stats via voxel_prop.glass_stats), no lf gate, classTarget/classCeiling from the voxel style's
+classTris (voxel_prop.class_tris); renders via blender_views.render_prop.
 """
 import json
 import sys
@@ -53,7 +54,8 @@ if meta.get("style") == "voxel":
     name = meta["name"]
     rep = {"objects": [o.name for o in meshes], "per": {}, "tris": 0, "dims": [0, 0, 0],
            "origin_offset": [0, 0, 0], "images": [], "materials": 0, "glass": None}
-    rep["classTarget"], rep["classCeiling"] = lf.BUDGETS.get(meta.get("class", "small"), (lf.HARD_TRIS,) * 2)
+    style = json.loads((ROOT / "core" / "styles" / "voxel" / "style.json").read_text(encoding="utf-8"))
+    rep["classTarget"], rep["classCeiling"] = VP.class_tris(style["budgets"]["prop"], meta.get("class", "small"))
     pts_all = []
     for o in meshes:
         n, pts = _tris_points(o)
