@@ -135,3 +135,19 @@ def test_mtl_map_with_options(tmp_path):
     (o / "OakChest.mtl").write_text("map_Bump -bm 1.000000 oak_normal.png\nmap_Kd -o 0 0 0 gone.png\n")
     fails = E.problems(o, "OakChest", {"tris": 6, "glbTris": 6}, [])
     assert fails == ["OakChest.mtl points to -o 0 0 0 gone.png, not in the export"]
+
+
+def test_problems_checks_object_names_in_glb_and_obj(tmp_path):
+    o = out_dir(tmp_path)
+    (o / "OakChest.obj").write_text("o OakChest\nv 0 0 0\no OakChest_Glass\nv 1 1 1\n")
+    rep = {"tris": 6, "glbTris": 6, "objects": ["OakChest", "OakChest_Glass"], "glbObjects": ["OakChest"]}
+    assert E.problems(o, "OakChest", rep, []) == [
+        "GLB re-import has objects OakChest, the model OakChest, OakChest_Glass"]
+    (o / "OakChest.obj").write_text("o OakChest\n")
+    rep["glbObjects"] = ["OakChest_Glass", "OakChest"]
+    assert E.problems(o, "OakChest", rep, []) == [
+        "OakChest.obj has objects OakChest, the model OakChest, OakChest_Glass"]
+
+
+def test_problems_skips_object_names_for_old_reports(tmp_path):
+    assert E.problems(out_dir(tmp_path), "OakChest", {"tris": 6, "glbTris": 6}, []) == []

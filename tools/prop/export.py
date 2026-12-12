@@ -4,8 +4,9 @@
     python3 tools/prop/export.py work/assets/prop/<slug>
 
 Needs <asset>/gate.json with "ok": true whose modelSha256 matches the current model (run tools/prop/check.py
-first). Writes work/exports/prop/<slug>/<Name>.fbx, .glb, .obj (+ .mtl and the texture PNGs), re-imports the GLB
-to compare the triangle count, and refuses files that contain a local folder name. The folder is emptied first. Prints EXPORT OK or the problems.
+first). Writes work/exports/prop/<slug>/<Name>.fbx, .glb, .obj with every object of the prop (<Name>, <Name>_P<k>,
+<Name>_Glass, <Name>_Neon for voxel props; names kept in GLB and OBJ) (+ .mtl and the texture PNGs), re-imports the
+GLB to compare the triangle count and the object names, and refuses files that contain a local folder name. The folder is emptied first. Prints EXPORT OK or the problems.
 """
 from __future__ import annotations
 
@@ -51,6 +52,17 @@ def problems(out: Path, name: str, report: dict, private: list[str], want_textur
             fails.append(f"{f.name} missing or empty")
     if report.get("tris") is None or report.get("glbTris") != report.get("tris"):
         fails.append(f"GLB re-import has {report.get('glbTris')} tris, the model {report.get('tris')}")
+    if "objects" in report:  # several objects (voxel props): every one must arrive in GLB and OBJ by name
+        want = sorted(report["objects"])
+        if sorted(report.get("glbObjects", [])) != want:
+            fails.append(f"GLB re-import has objects {', '.join(sorted(report.get('glbObjects', [])))}, "
+                         f"the model {', '.join(want)}")
+        obj = out / f"{name}.obj"
+        if obj.is_file():
+            have = sorted(line[2:].strip() for line in obj.read_text(encoding="utf-8", errors="replace")
+                          .splitlines() if line.startswith("o "))
+            if have != want:
+                fails.append(f"{obj.name} has objects {', '.join(have)}, the model {', '.join(want)}")
     textures = report.get("textures", [])
     if len(textures) < want_textures:
         fails.append(f"{len(textures)} texture(s) exported, the gate counted {want_textures}")
