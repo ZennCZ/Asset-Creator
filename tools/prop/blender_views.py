@@ -120,52 +120,64 @@ def render_extra(ob, out_dir, size=512, color=None):
 
 def render_prop(objs, name, out_dir, transparency=0.0, size=512):
     """Review renders of a voxel prop (every object in `objs`): <name>_front, _three_quarter, straight _top (glass at
-    `transparency`, neon bright), the three silhouettes and the 64 px strip. Returns {key: path}."""
+    `transparency`, neon bright), the three silhouettes and the 64 px strip. Returns {key: path}.
+    The scene (settings, object colours and visibility) is restored afterwards, also on an error."""
+    objs = list(objs)
+    if not objs:
+        raise ValueError(f"render_prop({name!r}): no objects to render")
     os.makedirs(out_dir, exist_ok=True)
     s = bpy.context.scene
     sh = s.display.shading
+    vs = s.view_settings
     glass = [o for o in objs if o.name == f"{name}_Glass"]
     neon = [o for o in objs if o.name == f"{name}_Neon"]
     if s.world is None:
         s.world = bpy.data.worlds.new("PropReviewWorld")
     prev = (s.render.engine, s.camera, s.render.resolution_x, s.render.resolution_y, s.render.filepath,
-            s.render.film_transparent, s.view_settings.view_transform, tuple(s.world.color))
+            s.render.film_transparent)
+    prev_view = (vs.view_transform, vs.look, vs.exposure, vs.gamma)
+    prev_world = tuple(s.world.color)
     prev_sh = (sh.light, sh.color_type, tuple(sh.single_color), sh.show_cavity, sh.show_object_outline)
     prev_colour = {o.name: tuple(o.color) for o in objs}
+    prev_hide = {o.name: o.hide_render for o in objs}
     hidden = [o for o in s.objects if o not in objs and not o.hide_render and o.type in {"MESH", "CURVE"}]
-    for o in hidden:
-        o.hide_render = True
-    s.render.engine = "BLENDER_WORKBENCH"
-    s.render.resolution_x = s.render.resolution_y = size
-    s.render.film_transparent = False
-    s.view_settings.view_transform = "Standard"  # the ID colours must come out exactly
-    s.world.color = V.BACKGROUND
-    bpy.context.view_layer.update()
-    pts = [o.matrix_world @ Vector(c) for o in objs for c in o.bound_box]
-    lo = Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts)))
-    hi = Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)))
-    ctr = (lo + hi) / 2
-    dist = (((hi - lo) / 2).length or 1) * 3.2
-    cam_data = bpy.data.cameras.new("PropReviewCam")
-    cam_data.lens = 50
-    cam = bpy.data.objects.new("PropReviewCam", cam_data)
-    s.collection.objects.link(cam)
-    s.camera = cam
     tmp = os.path.join(out_dir, "_pass.png")
+    cam = cam_data = None
     out = {}
-
-    def shade(light, color_type, detail):
-        sh.light, sh.color_type = light, color_type
-        sh.show_cavity = sh.show_object_outline = detail
-
-    def shoot(direction, up, path):
-        cam.location = ctr + Vector(direction).normalized() * dist
-        cam.rotation_euler = Matrix(V.look_rotation(direction, up)).to_euler()
-        s.render.filepath = path
-        bpy.ops.render.render(write_still=True)
-        return path
-
     try:
+        for o in hidden:
+            o.hide_render = True
+        for o in objs:
+            o.hide_render = False
+        s.render.engine = "BLENDER_WORKBENCH"
+        s.render.resolution_x = s.render.resolution_y = size
+        s.render.film_transparent = False
+        # the ID colours must come out exactly
+        vs.view_transform, vs.look, vs.exposure, vs.gamma = "Standard", "None", 0.0, 1.0
+        s.world.color = V.BACKGROUND
+        bpy.context.view_layer.update()
+        pts = [o.matrix_world @ Vector(c) for o in objs for c in o.bound_box]
+        lo = Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts)))
+        hi = Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)))
+        ctr = (lo + hi) / 2
+        dist = (((hi - lo) / 2).length or 1) * 3.2
+        cam_data = bpy.data.cameras.new("PropReviewCam")
+        cam_data.lens = 50
+        cam = bpy.data.objects.new("PropReviewCam", cam_data)
+        s.collection.objects.link(cam)
+        s.camera = cam
+
+        def shade(light, color_type, detail):
+            sh.light, sh.color_type = light, color_type
+            sh.show_cavity = sh.show_object_outline = detail
+
+        def shoot(direction, up, path):
+            cam.location = ctr + Vector(direction).normalized() * dist
+            cam.rotation_euler = Matrix(V.look_rotation(direction, up)).to_euler()
+            s.render.filepath = path
+            bpy.ops.render.render(write_still=True)
+            return path
+
         for o in objs:
             o.color = (*V.ID_GLASS, 1) if o in glass else (*V.ID_NEON, 1) if o in neon else (0, 0, 0, 1)
         for view, (d, up) in V.PROP_VIEWS.items():
@@ -204,12 +216,16 @@ def render_prop(objs, name, out_dir, transparency=0.0, size=512):
         Path(tmp).unlink(missing_ok=True)
         for o in objs:
             o.color = prev_colour[o.name]
-            o.hide_render = False
-        sh.light, sh.color_type, sh.single_color, sh.show_cavity, sh.show_object_outline = prev_sh
-        bpy.data.objects.remove(cam, do_unlink=True)
+            o.hide_render = prev_hide[o.name]
         for o in hidden:
             o.hide_render = False
+        sh.light, sh.color_type, sh.single_color, sh.show_cavity, sh.show_object_outline = prev_sh
         (s.render.engine, s.camera, s.render.resolution_x, s.render.resolution_y, s.render.filepath,
-         s.render.film_transparent, s.view_settings.view_transform, wc) = prev
-        s.world.color = wc
+         s.render.film_transparent) = prev
+        vs.view_transform, vs.look, vs.exposure, vs.gamma = prev_view
+        s.world.color = prev_world
+        if cam is not None:
+            bpy.data.objects.remove(cam, do_unlink=True)
+        if cam_data is not None:
+            bpy.data.cameras.remove(cam_data)
     return out
