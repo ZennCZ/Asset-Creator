@@ -1,5 +1,6 @@
 # _tools/tests/test_packs.py
 import json
+import re
 
 import packs as PK
 
@@ -135,6 +136,8 @@ def test_every_kit_has_licence_and_no_upload_call_in_vault_tools():
         for kit in p["kit"]:
             assert (root / kit).is_dir(), kit
             assert (root / "third_party/fwjelaa/LICENSE.md").is_file()
-    for py in (root / "tools").rglob("*.py"):
-        text = py.read_text(encoding="utf-8")
-        assert "upload_all.py" not in text and "upload_asset.py" not in text, py
+    kit_upload = re.compile(r"(?<!\w)upload(_all|_asset)?\.py")  # the kits' upload scripts, never ours
+    for py in [*(root / "tools").rglob("*.py"), *(root / "_tools").rglob("*.py")]:
+        if py.name == "test_packs.py":
+            continue
+        assert not kit_upload.search(py.read_text(encoding="utf-8")), py
