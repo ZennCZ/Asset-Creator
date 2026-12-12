@@ -12,3 +12,10 @@ def test_writes_config_without_owner(tmp_path):
     K.write(kit, prefix="Zen")
     data = json.loads((kit / "config.json").read_text())
     assert data == {"group_id": "", "user_id": "", "name_prefix": "Zen"}
+
+
+def test_missing_kit_folder_is_readable(tmp_path):
+    import pytest
+    with pytest.raises(SystemExit) as e:
+        K.write(tmp_path / "nope")
+    assert "make-model kit not found" in str(e.value)

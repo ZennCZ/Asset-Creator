@@ -9,6 +9,7 @@ tools/prop/blender_check.py in Blender (fwjelaa lf.gate A1-A18, size, origin, tr
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import subprocess
 import sys
@@ -23,6 +24,8 @@ COLLISION = ("Box", "Hull", "Default", "PreciseConvexDecomposition")
 PBR_MAPS = ("color", "metalness", "normal", "roughness")
 SIZE_TOL = 0.05
 ORIGIN_TOL = 0.02
+ROBLOX_MAX_TRIS = 20000  # per mesh [Docs], see packs/prop/01 Brief/Research – Props.md
+REQUIRED = ("name", "sizeStuds", "collision", "style")
 
 
 def evaluate(report: dict, asset: dict, budget: dict) -> list[str]:
@@ -30,7 +33,15 @@ def evaluate(report: dict, asset: dict, budget: dict) -> list[str]:
     name = asset["name"]
     if name not in report["objects"]:
         fails.append(f"no object named {name} (found: {', '.join(report['objects']) or 'nothing'})")
-    if report["tris"] > budget["tris"][1]:
+    objects = report["objects"]
+    if len(objects) > 1:
+        fails.append(f"{len(objects)} mesh objects ({', '.join(objects)}): merge into one object named {name}; "
+                     "multi-part props come later")
+    if report.get("materials", 0) > 1:
+        fails.append(f"{report['materials']} material slots, Roblox allows one material per MeshPart")
+    if report["tris"] > ROBLOX_MAX_TRIS:
+        fails.append(f"tris {report['tris']} over the Roblox per-mesh limit {ROBLOX_MAX_TRIS}")
+    elif report["tris"] > budget["tris"][1]:
         fails.append(f"tris {report['tris']} over the {asset['style']} budget {budget['tris'][1]}")
     size, want = max(report["dims"]), float(asset["sizeStuds"])
     if abs(size - want) > want * SIZE_TOL:
@@ -51,6 +62,34 @@ def evaluate(report: dict, asset: dict, budget: dict) -> list[str]:
     return fails
 
 
+def _load_asset(asset: Path) -> tuple[dict, Path]:
+    """asset.json and the model path, or SystemExit with one readable line."""
+    try:
+        meta = json.loads((asset / "asset.json").read_text(encoding="utf-8"))
+    except OSError:
+        raise SystemExit(f"PROP ERROR: no asset.json in {asset}")
+    except ValueError as e:
+        raise SystemExit(f"PROP ERROR: {asset / 'asset.json'} is not valid JSON ({e})")
+    if not isinstance(meta, dict):
+        raise SystemExit(f"PROP ERROR: {asset / 'asset.json'} must hold a JSON object")
+    missing = [k for k in REQUIRED if k not in meta]
+    if missing:
+        raise SystemExit(f"PROP ERROR: asset.json missing keys: {', '.join(missing)}")
+    model = (asset / str(meta.get("model", "model.blend"))).resolve()
+    if not model.is_relative_to(asset):
+        raise SystemExit(f"PROP ERROR: model {meta.get('model')!r} must be inside the asset folder")
+    if not model.is_file():
+        raise SystemExit(f"PROP ERROR: model file not found: {model}")
+    return meta, model
+
+
+def _write_gate(asset: Path, fails: list[str], model: Path | None = None) -> None:
+    gate = {"ok": not fails, "failures": fails}
+    if model is not None:
+        gate["modelSha256"] = hashlib.sha256(model.read_bytes()).hexdigest()
+    (asset / "gate.json").write_text(json.dumps(gate, indent=1), encoding="utf-8")
+
+
 def main(argv: list[str] | None = None) -> int:
     import config as CFG  # tools/common/config.py: Blender path from work/pipeline.config.json
     args = sys.argv[1:] if argv is None else argv
@@ -58,19 +97,28 @@ def main(argv: list[str] | None = None) -> int:
         print(__doc__)
         return 2
     asset = Path(args[0]).resolve()
-    meta = json.loads((asset / "asset.json").read_text(encoding="utf-8"))
-    budget = PK.load_styles(ROOT)[meta["style"]]["budgets"]["prop"]
     report_file = asset / "gate_report.json"
-    report_file.unlink(missing_ok=True)  # a stale report must not pass a run that crashed
-    cmd = [CFG.blender(), "-b", str(asset / meta.get("model", "model.blend")), "--python-exit-code", "1",
+    for stale in (asset / "gate.json", report_file):  # an old ok must not survive a new run
+        stale.unlink(missing_ok=True)
+    try:
+        meta, model = _load_asset(asset)
+        styles = PK.load_styles(ROOT)
+        if meta["style"] not in styles:
+            raise SystemExit(f"PROP ERROR: unknown style {meta['style']!r} (have: {', '.join(sorted(styles))})")
+        budget = styles[meta["style"]]["budgets"]["prop"]
+    except SystemExit as e:
+        print(e)
+        return 2
+    cmd = [CFG.blender(), "-b", str(model), "--python-exit-code", "1",
            "--python", str(ROOT / "tools" / "prop" / "blender_check.py"), "--", str(asset), str(report_file)]
     run = subprocess.run(cmd, capture_output=True, text=True, stdin=subprocess.DEVNULL)
     if run.returncode != 0 or not report_file.is_file():
         print((run.stdout + run.stderr)[-2000:])
+        _write_gate(asset, [f"Blender check did not finish (exit {run.returncode})"], model)
         print("PROP FAIL: Blender check did not finish")
         return 1
     fails = evaluate(json.loads(report_file.read_text(encoding="utf-8")), meta, budget)
-    (asset / "gate.json").write_text(json.dumps({"ok": not fails, "failures": fails}, indent=1), encoding="utf-8")
+    _write_gate(asset, fails, model)
     for f in fails:
         print(f"FAIL {f}")
     print("PROP OK" if not fails else f"PROP FAIL: {len(fails)} problem(s)")

@@ -16,6 +16,8 @@ KIT = ROOT / "third_party" / "fwjelaa" / "make-model"
 
 
 def write(kit: Path = KIT, prefix: str = "") -> Path:
+    if not Path(kit).is_dir():
+        raise SystemExit(f"make-model kit not found at {kit} (expected third_party/fwjelaa/make-model)")
     path = Path(kit) / "config.json"
     path.write_text(json.dumps({"group_id": "", "user_id": "", "name_prefix": prefix}, indent=1) + "\n",
                     encoding="utf-8")

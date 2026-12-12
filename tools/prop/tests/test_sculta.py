@@ -19,6 +19,10 @@ def test_command_and_ok(monkeypatch, tmp_path):
     assert S.build(src, tmp_path / "out") == 0
     cmd = seen["cmd"]
     assert cmd[:4] == ["/usr/bin/npx", "-y", "sculta-3d", "eval"] and "--critique" in cmd and "--scene" in cmd
+    assert "--strict" in cmd
+    assert cmd[cmd.index("--out") + 1] == str(tmp_path / "out" / "blockout.glb")
+    assert cmd[cmd.index("--render") + 1] == str(tmp_path / "out" / "blockout.png")
+    assert cmd[-2:] == ["--", str(src)]
 
 
 def test_not_watertight_exit_3(monkeypatch, tmp_path, capsys):
@@ -32,5 +36,5 @@ def test_not_watertight_exit_3(monkeypatch, tmp_path, capsys):
 
 def test_no_node(monkeypatch, tmp_path, capsys):
     monkeypatch.setattr(S.shutil, "which", lambda n: None)
-    assert S.build(tmp_path / "c.sculta", tmp_path) == 2
+    assert S.build(tmp_path / "c.sculta", tmp_path) == S.NO_NODE == 4
     assert "Blender-only route" in capsys.readouterr().out

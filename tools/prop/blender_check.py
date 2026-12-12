@@ -12,10 +12,11 @@ import fwjelaa_bpy as lf  # noqa: E402
 asset, out = Path(sys.argv[sys.argv.index("--") + 1]), Path(sys.argv[sys.argv.index("--") + 2])
 meta = json.loads((asset / "asset.json").read_text(encoding="utf-8"))
 meshes = [o for o in bpy.context.scene.objects if o.type == "MESH"]
-ob = next((o for o in meshes if o.name == meta["name"]), meshes[0] if meshes else None)
-report = {"objects": [o.name for o in meshes], "lf": {"passed": False, "failures": ["no mesh"]}, "tris": 0,
-          "dims": [0, 0, 0], "origin_offset": [0, 0, 0], "images": [], "maps": []}
+ob = next((o for o in meshes if o.name == meta["name"]), None)  # no fallback: check.py fails a missing name
+report = {"objects": [o.name for o in meshes], "lf": {"passed": False, "failures": []}, "tris": 0,
+          "dims": [0, 0, 0], "origin_offset": [0, 0, 0], "images": [], "maps": [], "materials": 0}
 if ob is not None:
+    report["materials"] = len(ob.material_slots)
     passed, failures, _ = lf.gate(ob, meta.get("class", "small"), symmetric=meta.get("symmetric"))
     report["lf"] = {"passed": passed, "failures": [str(f) for f in failures]}
     deps = bpy.context.evaluated_depsgraph_get()

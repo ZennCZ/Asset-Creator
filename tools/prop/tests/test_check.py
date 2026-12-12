@@ -37,3 +37,88 @@ def test_pbr_needs_four_maps():
     fails = C.evaluate(report(images=[[1024, 1024]], maps=["color"]), dict(ASSET, style="pbr"),
                        {"tris": [500, 10000], "textures": 4, "textureSize": 1024})
     assert "PBR maps missing: metalness, normal, roughness" in fails
+
+
+def test_tris_capped_at_roblox_mesh_limit():
+    fails = C.evaluate(report(tris=25000), ASSET, {"tris": [500, 30000], "textures": 1, "textureSize": 512})
+    assert "tris 25000 over the Roblox per-mesh limit 20000" in fails
+
+
+def test_one_mesh_object_and_one_material():
+    fails = C.evaluate(report(objects=["OakChest", "Lid"], materials=2), ASSET, BUDGET)
+    assert "2 mesh objects (OakChest, Lid): merge into one object named OakChest; multi-part props come later" \
+        in fails
+    assert "2 material slots, Roblox allows one material per MeshPart" in fails
+
+
+# ---- main(): stale / partial gates, bad asset.json
+
+import json  # noqa: E402
+
+import config as CFG  # noqa: E402  (tools/common, on sys.path through check)
+
+
+class Run:
+    def __init__(self, code):
+        self.returncode, self.stdout, self.stderr = code, "", "boom"
+
+
+def make_asset(tmp_path, **over):
+    meta = dict(ASSET, model="model.blend")
+    meta.update(over)
+    (tmp_path / "asset.json").write_text(json.dumps(meta))
+    (tmp_path / "model.blend").write_bytes(b"blend")
+    (tmp_path / "gate.json").write_text(json.dumps({"ok": True, "failures": []}))
+    return tmp_path
+
+
+def gate(tmp_path):
+    return json.loads((tmp_path / "gate.json").read_text())
+
+
+def test_crash_writes_failed_gate(monkeypatch, tmp_path):
+    a = make_asset(tmp_path)
+    (a / "gate_report.json").write_text(json.dumps(report()))  # stale report from an earlier run
+    monkeypatch.setattr(CFG, "blender", lambda: "blender")
+    monkeypatch.setattr(C.subprocess, "run", lambda cmd, **kw: Run(1))
+    assert C.main([str(a)]) == 1
+    g = gate(a)
+    assert g["ok"] is False and g["failures"] and not (a / "gate_report.json").exists()
+
+
+def test_no_report_writes_failed_gate(monkeypatch, tmp_path):
+    a = make_asset(tmp_path)
+    monkeypatch.setattr(CFG, "blender", lambda: "blender")
+    monkeypatch.setattr(C.subprocess, "run", lambda cmd, **kw: Run(0))
+    assert C.main([str(a)]) == 1
+    assert gate(a)["ok"] is False
+
+
+def test_ok_gate_stores_model_hash(monkeypatch, tmp_path):
+    import hashlib
+    a = make_asset(tmp_path)
+    monkeypatch.setattr(CFG, "blender", lambda: "blender")
+
+    def fake(cmd, **kw):
+        Path(cmd[-1]).write_text(json.dumps(report()))
+        return Run(0)
+    monkeypatch.setattr(C.subprocess, "run", fake)
+    assert C.main([str(a)]) == 0
+    g = gate(a)
+    assert g["ok"] is True and g["modelSha256"] == hashlib.sha256(b"blend").hexdigest()
+
+
+def test_bad_asset_json_is_one_line(tmp_path, capsys):
+    assert C.main([str(tmp_path)]) == 2
+    (tmp_path / "asset.json").write_text("{not json")
+    assert C.main([str(tmp_path)]) == 2
+    (tmp_path / "asset.json").write_text(json.dumps({"name": "OakChest"}))
+    assert C.main([str(tmp_path)]) == 2
+    out = capsys.readouterr().out
+    assert "Traceback" not in out and "missing keys" in out and "asset.json" in out
+
+
+def test_model_must_stay_inside_asset_folder(tmp_path, capsys):
+    a = make_asset(tmp_path, model="../other.blend")
+    assert C.main([str(a)]) == 2
+    assert "inside the asset folder" in capsys.readouterr().out
