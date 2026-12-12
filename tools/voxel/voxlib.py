@@ -25,6 +25,15 @@ own shapes; they may only recolour its cells. The part's own paint is the defaul
 that part's texels on its page (same packing, AO, jitter) -> face_<Name>.png + face_<Name>_keep.png (+ _skin with
 "fossilSkin"), and rig.json gets "expressions" {part, page, default, names, files}. Without "expressions" and
 "ownPage" every output is exactly as before.
+Props (2026-12-12): "kind": "prop" builds one static prop, no rig. Parts need only "name" and "shapes" (parent
+defaults to Root, pivot to [0, 0, 0]); a part may set "glass": true or "neon": true (a mirrorOf part inherits it).
+Top-level "prop": {"sizeStuds", "class", "collision", "symmetric"?, "glass": {"transparency"}?, "light"?} comes from
+the approved brief. The build: longest side 32-96 cells (fails with the grid that fits; aim 40-80), "maxAtlas" is
+always 1024, pixelsPerCell is tried 12 -> 8 (the spec's value is the first try) until every part fits and the opaque
+parts need at most 4 pages; all glass parts share one page, all neon parts one page. Glass parts cast no AO, neon
+parts take none. rig.json gets "kind", part "role", page "role" and "objects" ([{name, page, role, parts}]: <Id>,
+<Id>_P2.., <Id>_Glass, <Id>_Neon); write_outputs merges name, sizeStuds, class, collision, symmetric, model, glass,
+light into the folder's asset.json. Without "kind" every output is exactly as before.
 """
 from __future__ import annotations
 
@@ -445,7 +454,168 @@ def _expression_cells(spec: dict, parts: list[Part], palette: dict, paged: bool)
     return part, default, out
 
 
+# ----------------------------------------------------------------------------- props ("kind": "prop")
+PROP_ATLAS = 1024              # Roblox shrinks every mesh texture above 1024 x 1024 [Measured, Catching Animals]
+PROP_MAX_PAGES = 4             # opaque pages (= opaque MeshParts); more fails: split the prop or raise the grid
+PROP_PPC = (12, 11, 10, 9, 8)  # pixelsPerCell tried in this order
+PROP_CELLS = (32, 96)          # longest side in cells; aim 40-80 (Catching Animals animals: 50-80)
+PROP_AIM = 60                  # cells the suggested grid aims at
+PROP_LIMITS = {"tris": 8000, "parts": 40}  # check() defaults for props (voxel style budget)
+PROP_GLASS_DEFAULT = 0.4
+PROP_FORBIDDEN = ("expressions", "mutationKeep", "fossilSkin", "clips", "mutations")
+PROP_REQUIRED = ("sizeStuds", "class", "collision")
+PROP_SIZE_TOL = 0.05
+
+
+def prop_roles(spec: dict) -> dict[str, str]:
+    """Part -> "opaque" | "glass" | "neon" ("glass": true / "neon": true; a mirrorOf part inherits its source's)."""
+    by_name = {p["name"]: p for p in spec["parts"]}
+    roles: dict[str, str] = {}
+    for p in spec["parts"]:
+        flags = {**by_name.get(p.get("mirrorOf", ""), {}), **p}
+        glass, neon = bool(flags.get("glass")), bool(flags.get("neon"))
+        if glass and neon:
+            raise ValueError(f"part {p['name']}: glass and neon at once; pick one")
+        roles[p["name"]] = "glass" if glass else "neon" if neon else "opaque"
+    return roles
+
+
+def prop_spec(spec: dict) -> dict:
+    """kind "prop": refuse rig keys, fill parent Root / pivot 0, force maxAtlas 1024, check the "prop" block."""
+    bad = [k for k in PROP_FORBIDDEN if k in spec]
+    if bad:
+        raise ValueError(f"kind prop: remove {', '.join(bad)} (props have no rig, clips, mutations or expressions)")
+    if spec.get("maxAtlas", PROP_ATLAS) != PROP_ATLAS:
+        raise ValueError(f"kind prop: maxAtlas is always {PROP_ATLAS} (Roblox shrinks bigger textures); remove it")
+    block = spec.get("prop")
+    if not isinstance(block, dict):
+        raise ValueError('kind prop needs "prop": {"sizeStuds", "class", "collision"} (from the approved brief)')
+    missing = [k for k in PROP_REQUIRED if k not in block]
+    if missing:
+        raise ValueError(f"prop: missing {', '.join(missing)}")
+    parts = []
+    for p in spec["parts"]:
+        if p.get("ownPage"):
+            raise ValueError(f"part {p['name']}: ownPage is for animal faces; props group pages by role")
+        q = dict(p)
+        if "mirrorOf" not in q:
+            q.setdefault("parent", "Root")
+            q.setdefault("pivot", [0, 0, 0])
+        parts.append(q)
+    out = dict(spec, parts=parts, maxAtlas=PROP_ATLAS)
+    if "opaque" not in prop_roles(out).values():
+        raise ValueError("kind prop: at least one part must be opaque (neither glass nor neon)")
+    return out
+
+
+def prop_grid_problem(parts: list[Part], grid: float) -> str | None:
+    """None when the longest side is 32-96 cells, else one line with the grid that gives ~60 cells."""
+    cells = [c for p in parts for c in p.cells]
+    if not cells:
+        return "kind prop: the parts have no cells"
+    longest = max(max(c[a] for c in cells) - min(c[a] for c in cells) + 1 for a in range(3))
+    lo, hi = PROP_CELLS
+    if lo <= longest <= hi:
+        return None
+    studs = longest * grid
+    return (f"prop is {longest} cells long at grid {grid} ({studs:.2f} studs); allowed {lo}–{hi} cells "
+            f"(aim 40–80): use \"grid\": {round(studs / PROP_AIM, 3)} and redraw the shapes in spec_gen.py")
+
+
+def _prop_groups(spec: dict, ppc: int) -> tuple[list[list[str]], list[str]]:
+    """Pages at one pixelsPerCell: opaque parts first-fit onto <= 4 pages, then one glass page, one neon page."""
+    parts = load_parts(spec)
+    roles = prop_roles(spec)
+    pad = int(spec.get("padding", 2))
+    part_ppc = _part_ppc(spec, ppc)
+    meshed = [(p, greedy_mesh(set(p.cells))) for p in parts]
+    groups = _group_pages([m for m in meshed if roles[m[0].name] == "opaque"], part_ppc, pad, PROP_ATLAS)
+    if len(groups) > PROP_MAX_PAGES:
+        raise ValueError(f"prop needs {len(groups)} atlas pages of {PROP_ATLAS} at pixelsPerCell {ppc} "
+                         f"(max {PROP_MAX_PAGES}): split the prop or raise the grid")
+    page_roles = ["opaque"] * len(groups)
+    for role in ("glass", "neon"):
+        names = [p.name for p, _ in meshed if roles[p.name] == role]
+        if not names:
+            continue
+        rects = [(q.w * part_ppc[p.name], q.h * part_ppc[p.name]) for p, qs in meshed if p.name in names for q in qs]
+        if pack_capped(rects, pad, PROP_ATLAS) is None:
+            raise ValueError(f"the {role} parts ({', '.join(names)}) do not fit one {PROP_ATLAS} page at "
+                             f"pixelsPerCell {ppc}: make them smaller or raise the grid")
+        groups.append(names)
+        page_roles.append(role)
+    return groups, page_roles
+
+
+def prop_layout(spec: dict) -> tuple[int, list[list[str]], list[str]]:
+    """(pixelsPerCell, page groups, page roles): the largest of 12 -> 8 (from the spec's value down) that fits."""
+    start = int(spec.get("pixelsPerCell", PROP_PPC[0]))
+    tries = [k for k in PROP_PPC if k <= start] or [start]
+    err: ValueError | None = None
+    for k in tries:
+        try:
+            groups, roles = _prop_groups(spec, k)
+            return k, groups, roles
+        except ValueError as e:
+            err = e
+    raise ValueError(f"{err} (props tried pixelsPerCell {tries[0]} -> {tries[-1]})")
+
+
+def prop_objects(rig: dict) -> list[dict]:
+    """The prop's objects, one per atlas page: <Id> / <Id>_P<k> (opaque), <Id>_Glass, <Id>_Neon."""
+    out, opaque = [], 0
+    for k, page in enumerate(rig["atlases"], start=1):
+        role = page["role"]
+        if role == "opaque":
+            opaque += 1
+            name = rig["id"] if opaque == 1 else f"{rig['id']}_P{opaque}"
+        else:
+            name = f"{rig['id']}_{role.capitalize()}"
+        out.append({"name": name, "page": k, "role": role, "parts": list(page["parts"])})
+    return out
+
+
+def prop_asset_fields(spec: dict, rig: dict) -> dict:
+    """The asset.json keys a voxel prop build owns (the gate reads them)."""
+    block = spec["prop"]
+    fields = {"name": rig["id"], "sizeStuds": float(block["sizeStuds"]), "class": block["class"],
+              "collision": block["collision"], "symmetric": block.get("symmetric"), "model": "model.blend"}
+    if any(o["role"] == "glass" for o in rig["objects"]):
+        fields["glass"] = {"transparency": float((block.get("glass") or {}).get("transparency",
+                                                                                PROP_GLASS_DEFAULT))}
+    if block.get("light") is not None:
+        fields["light"] = dict(block["light"])
+    return fields
+
+
+def write_prop_asset(out_dir: Path, spec: dict, rig: dict) -> list[str]:
+    """Merge prop_asset_fields into <out_dir>/asset.json (keeps pack / style / slug; drops a stale glass / light).
+    Returns warnings (built size vs prop.sizeStuds)."""
+    f = out_dir / "asset.json"
+    meta = json.loads(f.read_text(encoding="utf-8")) if f.is_file() else {}
+    if not isinstance(meta, dict):
+        raise ValueError(f"{f}: must hold a JSON object")
+    meta = {k: v for k, v in meta.items() if k not in ("glass", "light")}
+    meta.update(prop_asset_fields(spec, rig))
+    f.write_text(json.dumps(meta, indent=1) + "\n", encoding="utf-8")
+    built, want = max(rig["root"]["size"]), meta["sizeStuds"]
+    if abs(built - want) > want * PROP_SIZE_TOL:
+        return [f"SIZE WARNING: built {built:.2f} studs, prop.sizeStuds {want:.2f} (±5 %): change the grid "
+                f"({rig['grid']} -> {want / built * rig['grid']:.4f}) or the shapes"]
+    return []
+
+
 def build(spec: dict) -> dict:
+    prop = spec.get("kind") == "prop"
+    roles: dict[str, str] = {}
+    if prop:  # props: defaults, grid check and page layout before anything is painted
+        spec = prop_spec(spec)
+        problem = prop_grid_problem(load_parts(spec), float(spec.get("grid", 0.25)))
+        if problem:
+            raise ValueError(problem)
+        prop_ppc, prop_groups, page_roles = prop_layout(spec)
+        spec = dict(spec, pixelsPerCell=prop_ppc)
+        roles = prop_roles(spec)
     grid = float(spec.get("grid", 0.25))
     ppc = int(spec.get("pixelsPerCell", 8))
     pad = int(spec.get("padding", 2))
@@ -463,6 +633,8 @@ def build(spec: dict) -> dict:
     # "overlay": true marks accessory parts the game shows/hides (GuardDog skins): they take AO from the
     # base model but cast none on it, so the fur under a hidden accessory is not left with a baked shadow
     overlay = {p["name"] for p in spec["parts"] if p.get("overlay")}
+    overlay |= {n for n, r in roles.items() if r == "glass"}  # props: glass is see-through, it casts no AO
+    flat_parts = {n for n, r in roles.items() if r == "neon"}  # props: neon glows, it takes no AO or cell edge
     occ_all: set[Cell] = set()
     for p in parts:
         if p.name not in overlay:
@@ -489,8 +661,11 @@ def build(spec: dict) -> dict:
 
     # mesh every part, then group the parts onto atlas pages
     meshed: list[tuple[Part, list[Quad]]] = [(p, greedy_mesh(set(p.cells))) for p in parts]
-    groups = (_group_pages(meshed, part_ppc, pad, int(max_atlas), own_page) if paged
-              else [[p.name for p in parts]])
+    if prop:
+        groups = prop_groups
+    else:
+        groups = (_group_pages(meshed, part_ppc, pad, int(max_atlas), own_page) if paged
+                  else [[p.name for p in parts]])
     page_of = {n: i + 1 for i, g in enumerate(groups) for n in g}
 
     part_meshes: dict[str, dict] = {p.name: {"name": p.name, "verts": [], "faces": [], "uvs": []} for p in parts}
@@ -509,12 +684,13 @@ def build(spec: dict) -> dict:
             skin = 255 if cname in skin_names else 0
             front = list(cell)
             front[q.axis] += q.sign
+            flat = pname in flat_parts
             ao = {}
             for du in (-1, 1):
                 for dv in (-1, 1):
-                    ao[(du, dv)] = ao_curve[_ao_corner(occ_of[pname], front, q.u, q.v, du, dv)]
+                    ao[(du, dv)] = 1.0 if flat else ao_curve[_ao_corner(occ_of[pname], front, q.u, q.v, du, dv)]
             jit = 1.0 + (_hash01(cell, pname) * 2 - 1) * jitter
-            lit = 1.0 + (top_light if (q.axis == 1 and q.sign > 0) else 0.0)
+            lit = 1.0 + (top_light if (q.axis == 1 and q.sign > 0 and not flat) else 0.0)
             bx = rx + (cell[q.u] - q.p0) * pc
             by = ry + (cell[q.v] - q.q0) * pc
             for jy in range(pc):
@@ -523,7 +699,8 @@ def build(spec: dict) -> dict:
                     fx = (jx + 0.5) / pc
                     a = (ao[(-1, -1)] * (1 - fx) * (1 - fy) + ao[(1, -1)] * fx * (1 - fy)
                          + ao[(-1, 1)] * (1 - fx) * fy + ao[(1, 1)] * fx * fy)
-                    edge = (1 - cell_edge) if (jx == 0 or jy == 0 or jx == pc - 1 or jy == pc - 1) else 1.0
+                    edge = (1 - cell_edge) if (not flat and (jx == 0 or jy == 0 or jx == pc - 1
+                                                             or jy == pc - 1)) else 1.0
                     k = a * edge * jit * lit
                     px[bx + jx, by + jy] = (
                         max(0, min(255, round(colour[0] * k))),
@@ -638,6 +815,13 @@ def build(spec: dict) -> dict:
         epart, edefault, sets = expr
         rig["expressions"] = {"part": epart, "page": page_of[epart], "default": edefault,
                               "names": [edefault] + list(sets), "files": {n: face_name(n) for n in sets}}
+    if prop:
+        rig["kind"] = "prop"
+        for entry, role in zip(rig["atlases"], page_roles):
+            entry["role"] = role
+        for n, r in roles.items():
+            rig["parts"][n]["role"] = r
+        rig["objects"] = prop_objects(rig)
     return {"mesh": {"id": spec["id"], "parts": list(part_meshes.values())}, "atlas": first["atlas"], "rig": rig,
             "keep": first["keep"], "skin": first["skin"], "pages": pages, "faces": faces}
 
@@ -646,8 +830,9 @@ def check(spec: dict, rig: dict) -> list[str]:
     """Quality gate numbers that do not need a render."""
     issues = []
     limits = spec.get("limits", {})
-    max_tris = limits.get("tris", 5000)
-    max_parts = limits.get("parts", 12)
+    prop = rig.get("kind") == "prop"
+    max_tris = limits.get("tris", PROP_LIMITS["tris"] if prop else 5000)
+    max_parts = limits.get("parts", PROP_LIMITS["parts"] if prop else 12)
     if rig["tris"] > max_tris:
         issues.append(f"too many triangles: {rig['tris']} > {max_tris}")
     if len(rig["parts"]) > max_parts:
@@ -689,4 +874,5 @@ def write_outputs(spec_path: Path, out_dir: Path) -> dict:
     _remove_stale_faces(out_dir, {face["name"] for face in res["faces"]}, res["skin"] is not None)
     (out_dir / "rig.json").write_text(json.dumps(res["rig"], indent=2), encoding="utf-8")
     issues = check(spec, res["rig"])
-    return {"rig": res["rig"], "issues": issues}
+    warnings = write_prop_asset(out_dir, spec, res["rig"]) if res["rig"].get("kind") == "prop" else []
+    return {"rig": res["rig"], "issues": issues, "warnings": warnings}
