@@ -33,6 +33,7 @@ Mistakes the raters or the gate caught more than once; the builder avoids them f
 Symptom → the fix that raised the score or passed the gate.
 
 - Three-quarter silhouette a blob, lid stair-cased → 4 corner feet 9 cells tall (~15 % of the height) with a gap, rim 3 cells past the body on every side, 3 full-width lid rows rounded only in depth, the same 1-cell bevel on every edge: 8.3 → 9.0. [Measured, Tidewood Chest vox, 2026-12-12]
+- Chest reads pale / cream in Studio next to a Catching Animals animal (the sun brightens ≈ 1.5×) → every palette colour value ×0.82 and saturation ×1.25 before the build: warm, readable wood next to the Fox. [Measured, Tidewood Chest vox, 2026-12-14]
 - Sheet swatch colours render too pale or too dark → take the drawn values from the sheet's front panel (warm wood, lit iron #4F5053), keep the swatch hue. [Measured, Tidewood Chest vox + Iron Lantern vox, 2026-12-12]
 
 ## Stats
