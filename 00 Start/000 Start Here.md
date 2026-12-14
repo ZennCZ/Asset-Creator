@@ -2,16 +2,16 @@
 tags: [hub, start, setup, pro-mode]
 stage: 00 Start
 summary: What the Asset Creator vault is, how the first run works and where everything lives.
-updated: 2026-12-12
+updated: 2026-12-14
 ---
 # 000 Start Here
 
 > [!tldr]
-> The Asset Creator vault turns an idea into an original game asset; the first pack makes voxel animals: character → concept sheet → voxel model → mutations → six smooth clips → effects → blind grading → exports → Roblox. Open the folder in Claude Code and say "Ahoj": the first run is a short [[Interview]], then [[First asset – step by step]]. Your own work lives in `work/` and vault updates never touch it.
+> The Asset Creator vault turns an idea into an original game asset. Two packs ship: voxel animals (character → concept sheet → voxel model → mutations → six smooth clips → effects → blind grading → exports → Roblox) and voxel props (brief → sheet → voxel build → gate → blind grading → exports → Roblox). Open the folder in Claude Code and say "Ahoj": the first run is a short [[Interview]], then [[First asset – step by step]]. Your own work lives in `work/` and vault updates never touch it.
 
 ## What you get
 - **Notes** (`00 Start/`, `core/`, `packs/`): one hub per stage with Inputs → Outputs, Commands, Example images, Common mistakes and a Checklist, plus small notes for the details.
-- **Tools** (`tools/`): the voxel builder, the clip templates and gate, mutations, the review pack and median, exporters, the uploader and the Roblox installer with VoxelAnimalKit v1.1.
+- **Tools** (`tools/`): the voxel builder, the clip templates and gate, mutations, the prop gate, the review pack and median, exporters, the uploaders (animals and props) and the Roblox installers with VoxelAnimalKit v1.1.
 - **Memory that grows:** [[Decisions]], [[Lessons]], [[Symptoms]], [[Open Questions]], `work/journal/`. AI agents find their way with `ROUTER.md`, `_tools/find.py` and the rules in [[AGENTS]].
 
 ## Set up (about 5 minutes)
@@ -38,14 +38,16 @@ The exact sentences for every step are in [[First asset – step by step]]; the 
 
 The finished animals are listed in [[Start – Animals]].
 
-## Build your first prop (phase 1 testing)
-The prop pack (`packs/prop/`) makes static props in the voxel style (glass, neon, big props); low-poly and PBR with an AI 3D tool later ([[Start – Styles]]). The sentences are in [[First asset – step by step]] (section *First prop*); the stages:
+## Build your first prop
+The prop pack (`packs/prop/`) makes static props in the voxel style (glass, neon, lights, effects, big props); low-poly and PBR with an AI 3D tool later ([[Start – Styles]]). The sentences are in [[First asset – step by step]] (section *First prop*); the stages:
 
 | Stage | Done when |
 |---|---|
 | [[Start – Prop Brief]] | you approved the sheet **and** the size |
-| [[Start – Prop Build]] | ONE object, one material, `model.blend` + `model.fbx` |
-| [[Start – Prop Check]] | `tools/prop/check.py` prints `PROP OK` and the blind median is ≥ 8.5 |
+| [[Start – Prop Build]] | one object per atlas page (`<Name>`, `<Name>_P<k>`, `<Name>_Glass`, `<Name>_Neon`), `model.blend` + `model.fbx` |
+| [[Start – Prop Check]] | `tools/prop/check.py` prints `PROP OK`, the blind median is ≥ 8.5, `tools/prop/export.py` prints `EXPORT OK` |
+| Upload ([[Start – Prop Check]]) | after your Restricted OK, `tools/upload/prop_upload.py` records the ids in the ledger |
+| Install ([[Start – Prop Check]]) | `tools/roblox/prop_bundle.py` + `InstallProp` put the prop in `ServerStorage.PropSource.<Name>`; it stands upright in Studio |
 
 ## Folders
 | Path | Content | Changed by vault updates |
@@ -54,7 +56,7 @@ The prop pack (`packs/prop/`) makes static props in the voxel style (glass, neon
 | `00 Start/` | Start Here, [[Interview]], [[First asset – step by step]], [[Publishing setup]], [[Research loop]] | yes |
 | `core/` | stage hubs shared by all asset types (Grading, Exports, Roblox, Skills and Tools), the looks in `core/styles/` ([[Start – Styles]]), [[Lessons]], [[Symptoms]] | yes |
 | `packs/animal/` | the animal stages 01–06 and `pack.json`; only packs enabled in `work/profile.json` are indexed | yes |
-| `packs/prop/` | the prop stages 01–03, templates and `pack.json` (phase 1 testing) | yes |
+| `packs/prop/` | the prop stages 01–03, templates and `pack.json` | yes |
 | `work/` | your work: `profile.json`, `pipeline.config.json`, Decisions, Open Questions, My Lessons, My Symptoms, `journal/`, `notes/`, `assets/`, `biomes/`, `exports/`, `handoff.md` | **never** |
 | `tools/`, `_tools/` | the tools; `_tools/setup.py` checks the machine, `_tools/vault_profile.py` writes the profile | yes |
 | `examples/` | the archetypes | optional |

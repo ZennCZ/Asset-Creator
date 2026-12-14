@@ -95,6 +95,7 @@ def test_main_empties_old_export_and_passes(tmp_path, monkeypatch):
     old.mkdir(parents=True)
     (old / "Stale.obj").write_bytes(b"old")
     import config as CFG
+    monkeypatch.setattr(CFG, "WORK", tmp_path / "work")
     monkeypatch.setattr(CFG, "blender", lambda: "blender")
 
     def fake(cmd, **kw):
@@ -120,6 +121,13 @@ def test_file_name_with_username_fails(tmp_path, monkeypatch):
     o = out_dir(tmp_path)
     (o / "zorro_tex.png").write_bytes(b"png")
     assert any("zorro_tex.png" in f for f in E.problems(o, "OakChest", {"tris": 6, "glbTris": 6}, []))
+
+
+def test_short_username_inside_a_word_passes(tmp_path, monkeypatch):
+    monkeypatch.setattr(E, "USER", "las")
+    o = out_dir(tmp_path)
+    (o / "atlas_p2.png").write_bytes(b"png")
+    assert not any("atlas_p2.png" in f and "'las'" in f for f in E.problems(o, "OakChest", {"tris": 6, "glbTris": 6}, []))
 
 
 def test_mtl_map_with_spaces(tmp_path):

@@ -2,7 +2,7 @@
 tags: [hub, prop, build, voxel, glass, neon, atlas]
 stage: 02 Build
 summary: Build one voxel prop from its approved sheet with spec_gen.py and tools/voxel/build.py (glass, neon, light, atlas pages) until tools/prop/check.py prints PROP OK; low-poly and PBR wait for an AI 3D tool.
-updated: 2026-12-12
+updated: 2026-12-14
 ---
 # Start – Prop Build
 
@@ -27,6 +27,7 @@ Before: [[Start – Prop Brief]] (approved sheet and size). After: [[Start – P
 `build.prop` = `voxel-builder`. Start from a copy of `examples/props/MiniLantern/spec_gen.py`.
 - **Spec:** `"kind": "prop"`, `"id"` = the PascalCase name, `"prop"` = `sizeStuds`, `class`, `collision`, `symmetric` from the approved brief (+ `glass`, `light`). Parts need only `name` and `shapes`: no parent, pivot, clips, mutations or expressions.
 - **Grid:** `GRID = sizeStuds / cells`, the longest side 40–80 cells (a 2-stud lantern ≈ 0.03–0.05, a 4-stud chest ≈ 0.05–0.1, a 30-stud ship ≈ 0.4–0.75). The build fails outside 32–96 cells and prints the grid that fits; draw the shapes in cells computed from studs so a new grid redraws them.
+- **Objects:** a voxel prop is several objects, not ONE object with one material: `<Name>` (the first opaque page), `<Name>_P2`… (more opaque pages), `<Name>_Glass`, `<Name>_Neon`, each with one material and its own atlas page. The build names them; in Roblox each becomes one MeshPart of the Model `<Name>` ([[Start – Prop Check]]).
 - **Pages:** `maxAtlas` is always 1024; the build tries `pixelsPerCell` 12 → 8 and prints `PIXELS_PER_CELL`. More than 4 opaque pages fails: split the prop or raise the grid. Every page is its own MeshPart in Roblox, so no texture is ever shrunk.
 - **Glass:** parts with `"glass": true` go to `<Name>_Glass`. Only pale cells (lightness ≥ 0.6, saturation ≤ 0.35) and a 1-cell white highlight; transparency 0.2–0.7 (default 0.4). Glass casts no AO on what is behind it.
 - **Neon and light:** parts with `"neon": true` go to `<Name>_Neon`, only the glowing cells (flame, embers), painted without AO. A light: `"light": {"type": "PointLight", "color": "#FFB46B", "range": 8, "brightness": 1.5, "at": "<Name>_Neon"}` (range 0–60, brightness 0–10, `at` an object of the prop).
@@ -47,6 +48,7 @@ python3 tools/review/timing.py stop "work/assets/prop/<slug>"
 ```
 
 ## Common mistakes
+- **Merging the objects into one.** Glass, neon and every extra page must stay their own objects: one material per object, or Roblox shows one look for all of them.
 - **Editing spec.json by hand.** It is generated; change `spec_gen.py` and run it again.
 - **Grid outside 40–80 cells.** Too coarse loses the look, too fine costs tris and pages; use the grid the build prints (it fails outside 32–96).
 - **Dark or saturated glass.** Looks muddy behind Roblox glass; pale tints and a white highlight only.

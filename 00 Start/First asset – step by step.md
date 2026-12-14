@@ -2,12 +2,12 @@
 tags: [start, guide, animal, prop]
 stage: 00 Start
 summary: The first animal and the first prop from idea to Roblox, step by step: what to say, what Claude does, what to check, when it is done.
-updated: 2026-12-12
+updated: 2026-12-14
 ---
 # First asset – step by step
 
 > [!tldr]
-> Twelve steps from an idea to a walking animal in Roblox. Each step: **Say** (copy the sentence, change the words in <>), **Claude does**, **You check**, **Done when**, and a rough time [Rule of thumb, except where marked]. Experienced users read only Say and Done when. On the Pro plan one step group fits one 5-hour window (marked ⏱). A prop takes nine steps: see *First prop* below.
+> Twelve steps from an idea to a walking animal in Roblox. Each step: **Say** (copy the sentence, change the words in <>), **Claude does**, **You check**, **Done when**, and a rough time [Rule of thumb, except where marked]. Experienced users read only Say and Done when. On the Pro plan one step group fits one 5-hour window (marked ⏱). A prop takes eleven steps: see *First prop* below.
 
 | # | Say | Claude does | You check | Done when | Time / cost (rough) |
 |---|---|---|---|---|---|
@@ -49,7 +49,7 @@ updated: 2026-12-12
 10. "Pokračuj" after the context is full (ask for a handoff instead)
 
 ## First prop
-The prop pack is in phase 1 testing; times are [Rule of thumb] until the first props are measured.
+Times are [Rule of thumb] except where marked. The Roblox steps (9–11) run only in the main session, one Studio writer at a time.
 
 | # | Say | Claude does | You check | Done when | Time / cost (rough) |
 |---|---|---|---|---|---|
@@ -58,10 +58,12 @@ The prop pack is in phase 1 testing; times are [Rule of thumb] until the first p
 | 3 | "Vytvoř referenční skicu přes GPT" | runs Codex CLI with the prop template, or gives you the prompt + template (manual) | THIS prop in every panel, the scale figure matches | `<slug>.png` in the asset folder | ≈ 1 image, 3–5 min (ChatGPT plan) |
 | 4 | "Schvaluji skicu a velikost <N> studů" or "Změň JEN <část> na <jak>, zbytek nech" | fixes only that part, records the approval | proportions, colours, the details | you wrote "Schvaluji" | ≈ 1 image per change |
 | 5 | "Postav prop podle skici" | one builder by the style's route ([[Start – Prop Build]]); asks before the first Sculta download | the renders next to the sheet | `model.blend` + `model.fbx` | builder ≈ 30 min (target) |
-| 6 | "Spusť gate" | `tools/prop/check.py` | one object, one material, size, origin, budget | it prints `PROP OK` | 1–2 min (Blender) |
+| 6 | "Spusť gate" | `tools/prop/check.py` | the objects (`<Name>`, `<Name>_P<k>`, `<Name>_Glass`, `<Name>_Neon`), size, origin, budget, glass, neon, light, fx | it prints `PROP OK` | 1–2 min (Blender) |
 | 7 | "Spusť slepé hodnocení" | three blind raters + median ([[Start – Prop Check]]) | the median per criterion | median ≥ 8.5, or after 2 fix rounds you decide | 5–10 min; each fix round 10–20 min |
-| 8 | "Exportuj" | the files ([[Start – Exports]]) | the verify report has no problems | files in `work/exports/` | 5 min |
-| 9 | "Nahraj a nainstaluj do Robloxu" | asks you to confirm Restricted, uploads, installs a MeshPart ([[Start – Roblox]]) | collision and look in Studio | asset id in the ledger | 5–10 min |
+| 8 | "Exportuj" | `tools/prop/export.py` ([[Start – Prop Check]]) | the report has no problems | `EXPORT OK`, files in `work/exports/prop/<slug>/` | 5 min |
+| 9 | "Nahraj prop do Robloxu", then "Potvrzuji Restricted" | runs `tools/upload/prop_upload.py <slug> --dry-run`, shows you the file list, asks you to confirm Restricted, then runs it with `--restricted-confirmed` ([[Start – Prop Check]]) | the list: the FBX and every atlas page, nothing else | the model and atlas ids in `work/assets/ledger.json` | 2–5 min |
+| 10 | "Nainstaluj prop do Studia" | `tools/roblox/prop_bundle.py <slug>`, Rojo sync, then the `InstallProp` calls `check`, `images`, `install` through the Studio MCP | Rojo is connected in Studio (Plugins → Rojo → Connect) | the prop is in `ServerStorage.PropSource.<Name>` and the report has no missing textures | 5–10 min |
+| 11 | "Ukaž mi prop ve Studiu vedle zvířete" | places a copy next to an animal and takes a screenshot | stands upright, front faces you (-Z), the size next to the animal, glass see-through, neon glows, effects run in Play | you wrote "Schvaluji" or named one fix | 5 min |
 
 ### Prop sentences that work
 1. "Změň JEN víko na …, zbytek nech."
@@ -73,6 +75,7 @@ The prop pack is in phase 1 testing; times are [Rule of thumb] until the first p
 ### Prop sentences that ruin results
 1. "Udělej to hezčí." (no numbers: Claude guesses)
 2. "Nějaký realistický styl." (pick voxel; lowpoly and pbr come with the AI 3D tool)
-3. "Udělej to z víc kusů." (one object for now; multi-part props come later)
+3. "Udělej víko, které se otevírá." (a prop is one rigid Model; moving parts come later)
 4. "Přidej víc detailů všude." (triangles go where they change the silhouette)
 5. "Stáhni si, co potřebuješ." (every download needs your OK with file, source and size)
+6. "Nahraj to rovnou." (the upload waits for your Restricted confirmation)

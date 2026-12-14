@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -79,7 +80,11 @@ def problems(out: Path, name: str, report: dict, private: list[str], want_textur
             continue
         data = f.read_bytes()
         fails += [f"{f.name} contains the local path {p!r}" for p in private if p and p.encode() in data]
-        fails += [f"file name {f.name} contains {p!r}" for p in [*private, USER] if len(p) >= 3 and p in f.name]
+        fails += [f"file name {f.name} contains {p!r}" for p in private if len(p) >= 3 and p in f.name]
+        # the account name only as a whole word of the file name: a user "las" must not fail "atlas.png"
+        words = [w.lower() for w in re.split(r"[^A-Za-z0-9]+", f.name) if w]
+        if len(USER) >= 3 and USER.lower() in words:
+            fails.append(f"file name {f.name} contains {USER!r}")
     return fails
 
 
@@ -99,7 +104,7 @@ def main(argv: list[str] | None = None) -> int:
     if not name or any(c in name for c in "/\\") or ".." in name:
         print(f"EXPORT ERROR: asset.json name {name!r} must be a plain object name")
         return 2
-    out = ROOT / "work" / "exports" / "prop" / asset.name
+    out = CFG.WORK / "exports" / "prop" / asset.name  # VAP_WORK like every other tool
     shutil.rmtree(out, ignore_errors=True)  # an old export must not mix with this one
     out.mkdir(parents=True)
     report_file = out / REPORT

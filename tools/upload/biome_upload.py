@@ -28,19 +28,15 @@ a dry run goes to stderr.
 from __future__ import annotations
 
 import argparse
-import datetime as dt
-import hashlib
 import json
-import os
 import re
 import sys
-import tempfile
 from pathlib import Path
 
 sys.dont_write_bytecode = True
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-import opencloud  # noqa: E402
+import upload_common as UC  # noqa: E402
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "common"))
 import config as CFG  # noqa: E402
 
@@ -52,18 +48,15 @@ VARIANTS = ("Base", "Golden", "Crystal", "Tint", "Spectral")
 FACE_VARIANTS = ("Base", "Golden", "Crystal", "Spectral")  # face expressions: no Tint (Rainbow keeps the default face)
 ANIMAL_SOURCE = "tools/voxel + tools/anim (original), biome pack {pack}, Restricted"
 FX_SOURCE = "tools/fx/make_fx_textures.py (original, Pillow), biome pack {pack}, Restricted"
-PRIVACY = "Restricted (account setting)"
-MAX_DECAL = 1024  # Roblox downscales larger images; atlas pages are capped at 1024 (voxlib maxAtlas)
+PRIVACY = UC.PRIVACY
+MAX_DECAL = UC.MAX_DECAL
 ID_RE = re.compile(r"^[A-Za-z][A-Za-z0-9]*$")
 SLUG_RE = re.compile(r"^[a-z0-9]+(?:_[a-z0-9]+)*$")
 
 
 def rel(path: Path) -> str:
     """A path for messages and the ledger: vault-relative, work/... for the work folder (also outside the vault)."""
-    for base, prefix in ((ROOT, ""), (WORK, "work/")):
-        if path.is_relative_to(base):
-            return prefix + path.relative_to(base).as_posix()
-    return str(path)
+    return UC.rel(path, ROOT, WORK)
 
 
 def pack_of(animal_id: str) -> str:
@@ -96,11 +89,7 @@ def fx_files(biome: str) -> list[tuple[str, Path]]:
     return [(f"fx/{biome}/{p.stem}", p) for p in sorted(fx_dir(biome).glob("*.png"))]
 
 
-def png_size(path: Path) -> tuple[int, int] | None:
-    head = path.read_bytes()[:24]
-    if head[:8] != b"\x89PNG\r\n\x1a\n" or head[12:16] != b"IHDR":
-        return None
-    return int.from_bytes(head[16:20], "big"), int.from_bytes(head[20:24], "big")
+png_size = UC.png_size
 
 
 def page_count(d: Path, ident: str) -> tuple[int, list[str]]:
@@ -156,48 +145,17 @@ def items(ident: str, only: str | None):
 
 
 def read_ledger() -> dict:
-    return json.loads(LEDGER.read_text(encoding="utf-8"))
+    return UC.read_ledger(LEDGER)
 
 
 def write_ledger_atomic(ledger: dict) -> None:
     """The whole ledger -> work/assets/ledger.json through a temp file next to it + os.replace (keeps the file mode)."""
-    text = json.dumps(ledger, indent=2, ensure_ascii=False) + "\n"
-    fd, tmp = tempfile.mkstemp(prefix=f".{LEDGER.name}.", suffix=".tmp", dir=str(LEDGER.parent))
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8") as f:
-            f.write(text)
-            f.flush()
-            os.fsync(f.fileno())
-        os.chmod(tmp, LEDGER.stat().st_mode & 0o777)
-        os.replace(tmp, LEDGER)
-    finally:
-        if os.path.exists(tmp):
-            os.unlink(tmp)
+    UC.write_ledger_atomic(ledger, LEDGER)
 
 
 def record(key: str, result: dict, kind: str, path: Path, digest: str, pack: str, source: str) -> None:
-    """One upload -> its ledger entry (the fields of opencloud.write_ledger + sha1 / pack / privacy), one atomic
-    write. A previous asset id of the same key (file changed) moves to "replaced" with its image id."""
-    ledger = read_ledger()  # fresh: another tool may have written the ledger meanwhile
-    entry = ledger.get(key, {})
-    if entry.get("assetId") and entry["assetId"] != result["assetId"]:
-        old = {f: entry.pop(f) for f in ("assetId", "sha1", "uploaded", "moderation", "imageId", "imageFor")
-               if f in entry}
-        entry.setdefault("replaced", []).append(old)
-    entry.update({
-        "assetId": result["assetId"],
-        "type": kind,
-        "file": rel(path),
-        "source": source,
-        "uploaded": dt.date.today().isoformat(),
-        "sha1": digest,
-        "pack": pack,
-        "privacy": PRIVACY,
-    })
-    if result.get("moderation"):
-        entry["moderation"] = result["moderation"]
-    ledger[key] = entry
-    write_ledger_atomic(ledger)
+    """One upload -> its ledger entry (upload_common.record: sha1 / pack / privacy, old asset id under "replaced")."""
+    UC.record(LEDGER, key, result, kind, rel(path), digest, pack, source)
 
 
 def main():
@@ -209,7 +167,7 @@ def main():
     ap.add_argument("--only", choices=["model"], help="animals: the mesh only (effect textures are not affected)")
     args = ap.parse_args()
     if not args.restricted_confirmed and not args.dry_run:
-        sys.exit("GATE: the owner must confirm 'Restrict assets on creation' first (--restricted-confirmed).")
+        sys.exit(UC.GATE)
     if not args.ids and not args.fx:
         ap.error("give animal id(s) and/or --fx <Biome>")
     bad = [i for i in args.ids if not ID_RE.match(i) or not (WORK / "assets" / "animals" / i).is_dir()]
@@ -230,35 +188,13 @@ def main():
     ledger = read_ledger()
     pending, blocked, summary = [], False, []
     for label, prefix, rows, pages, problems, pack, source in groups:
-        counts = {"pages": pages, "items": len(rows), "upload": 0, "skip": 0, "missing": 0}
         for problem in problems:
             print(json.dumps({"key": prefix, "missing": problem}))
-            counts["missing"] += 1
             blocked = True
-        for path, kind, display, key in rows:
-            if not path.is_file():
-                print(json.dumps({"key": key, "missing": rel(path)}))
-                counts["missing"] += 1
-                blocked = True
-                continue
-            if kind == "Decal":
-                size = png_size(path)
-                if size is None or max(size) > MAX_DECAL:
-                    print(json.dumps({"key": key, "missing": f"{rel(path)}: not a PNG of at most {MAX_DECAL} px "
-                                                             f"({size})"}))
-                    counts["missing"] += 1
-                    blocked = True
-                    continue
-            digest = hashlib.sha1(path.read_bytes()).hexdigest()
-            if ledger.get(key, {}).get("sha1") == digest:
-                print(json.dumps({"key": key, "skip": ledger[key]["assetId"]}))
-                counts["skip"] += 1
-                continue
-            counts["upload"] += 1
-            pending.append((path, kind, display, key, digest, pack, source))
-            if args.dry_run:
-                print(json.dumps({"key": key, "would_upload": rel(path), "type": kind,
-                                  "bytes": path.stat().st_size}))
+        todo, counts, rows_blocked = UC.check_rows(rows, ledger, args.dry_run, rel)
+        blocked = blocked or rows_blocked
+        counts.update(pages=pages, items=len(rows), missing=counts["missing"] + len(problems))
+        pending += [(*row, pack, source) for row in todo]
         summary.append((label, counts))
 
     if args.dry_run:
@@ -269,25 +205,14 @@ def main():
                 head = "model only" if args.only == "model" else f"{c['pages']} page(s)"
             print(f"{label}: {head}, {c['items']} items, {c['upload']} to upload, {c['skip']} skip, "
                   f"{c['missing']} missing", file=sys.stderr)
-        key_file = bool(os.environ.get("ROBLOX_API_KEY", "").strip()) or opencloud.CFG.api_key_file().is_file()  # existence only, never read here
+        key_file = UC.key_file_present()  # existence only, never read here
         print(f"total: {len(pending)} to upload, blocked: {blocked}, api key file present: {key_file} "
               "(dry run: nothing uploaded, ledger unchanged)", file=sys.stderr)
         return
     if blocked:
         sys.exit("nothing uploaded: fix the missing files above first")
 
-    for path, kind, display, key, digest, pack, source in pending:
-        result = opencloud.upload(path, kind, display, f"{display} - voxel animal")
-        if "assetId" not in result:
-            print(json.dumps({"key": key, "error": result}), flush=True)
-            sys.exit(1)
-        print(json.dumps({"key": key, "assetId": result["assetId"], "moderation": result.get("moderation")}),
-              flush=True)
-        try:
-            record(key, result, kind, path, digest, pack, source)
-        except Exception as e:
-            print(f"ledger not updated: assetId {result['assetId']} ({e})", file=sys.stderr)
-            sys.exit(2)
+    UC.run_uploads(pending, "voxel animal", record)
 
 
 if __name__ == "__main__":
