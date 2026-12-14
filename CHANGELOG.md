@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.2.0 – Asset Creator part A (unreleased)
+## 0.2.0 – 2026-12-14 (Asset Creator part A)
 
 ### Added
 - `work/` holds everything the user makes (config, ledger, assets, biomes, exports, Decisions, journal, notes);
@@ -21,6 +21,15 @@
   for Discord).
 - Props are voxel (`kind: prop`): glass, neon, PointLight, ≤ 1024 px atlas pages for big props, effects as data
   (`asset.json` `fx`); low-poly / PBR props route to an AI 3D tool (not connected yet). The prop pack is shipped.
+- Voxel props end to end: `tools/upload/prop_upload.py` (Open Cloud upload behind the Restricted gate, sha1 skip,
+  `--dry-run`), `tools/roblox/prop_bundle.py` + `InstallProp.luau` (Rojo install: upright, front -Z, glass, neon,
+  light), effects at runtime (`kit/PropFx.luau`: flicker, embers, `PropFx.burst`), and the docs for a new user
+  (`000 Start Here`, `First asset – step by step`, `Start – Prop Check`).
+
+### Fixed
+- `_tools/index.py --check` on a fresh copy: links to the `work/` starter notes give one hint
+  (`vault_profile.py --init`) instead of a broken-link line each.
+- `default.project.json`: the work paths are optional, so `rojo serve` runs on a fresh copy.
 
 ## 0.1.0 – 2026-12-01
 First public version.
