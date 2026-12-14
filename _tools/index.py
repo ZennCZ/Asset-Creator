@@ -69,6 +69,8 @@ def check(notes: list[V.Note], root: Path) -> list[str]:
     raw_titles, raw_files = V.link_targets(root)
     titles = {t.lower(): t for t in raw_titles}
     files = {f.lower(): f for f in raw_files}
+    starters = {f.stem.lower(): f.stem for f in (root / "_templates" / "work").rglob("*.md")}
+    starter_links: list[str] = []      # links to starter notes that work/ does not hold yet (before --init)
     inbound: dict[str, int] = defaultdict(int)
     problems = []
     for n in notes:
@@ -83,7 +85,9 @@ def check(notes: list[V.Note], root: Path) -> list[str]:
             problems.append(f"{n.rel}: stub, write the content")
         for target in n.links:
             hit = resolve(target, titles, files)
-            if not hit:
+            if not hit and Path(target).name.lower().removesuffix(".md") in starters:
+                starter_links.append(starters[Path(target).name.lower().removesuffix(".md")])
+            elif not hit:
                 problems.append(f"{n.rel}: broken link [[{target}]]")
             elif hit[1] and hit[0] != n.title:
                 inbound[hit[0]] += 1
@@ -91,6 +95,10 @@ def check(notes: list[V.Note], root: Path) -> list[str]:
         parts = n.rel.split("/")
         if len(parts) > 1 and not n.rel.startswith(NO_ORPHAN_CHECK) and inbound[n.title] == 0:
             problems.append(f"{n.rel}: orphan, no note links to it (link it from its stage hub)")
+    if starter_links:
+        names = ", ".join(sorted(set(starter_links)))
+        problems.append(f"work/: no starter notes yet ({len(starter_links)} links to {names}): "
+                        "run python3 _tools/vault_profile.py --init")
     problems += PK.problems(root)
     return problems
 

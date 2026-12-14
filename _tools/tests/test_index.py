@@ -101,3 +101,17 @@ def test_check_reports_pack_problems(make_vault, capsys):
     root = make_vault({"packs/prop/pack.json": "{oops"})
     assert index.main(["--check"], root=root) == 1
     assert "packs/prop/pack.json: not valid JSON" in capsys.readouterr().out
+
+
+def test_check_before_init_gives_one_hint_for_starter_links(make_vault):
+    root = make_vault({
+        "000 Start Here.md": NOTE(stage="root", body="[[Decisions]] [[My Lessons]] [[Decisions]] [[Missing]]"),
+        "_templates/work/Decisions.md": "# Decisions\n",
+        "_templates/work/My Lessons.md": "# My Lessons\n",
+    })
+    problems = index.check(index.V.iter_notes(root), root)
+    assert "000 Start Here.md: broken link [[Missing]]" in problems
+    assert not any("[[Decisions]]" in p or "[[My Lessons]]" in p for p in problems)
+    hint = [p for p in problems if p.startswith("work/: ")]
+    assert hint == ["work/: no starter notes yet (3 links to Decisions, My Lessons): "
+                    "run python3 _tools/vault_profile.py --init"]
