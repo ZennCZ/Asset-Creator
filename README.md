@@ -1,3 +1,5 @@
+<p align="center"><img src="_attachments/logo-banner.png" alt="Asset Creator: idea → voxel asset → Roblox" width="600"></p>
+
 # Asset-Creator
 
 An Obsidian + Python vault that turns an idea into an original game asset with Claude Code. Start with `00 Start/000 Start Here.md`.
